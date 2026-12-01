@@ -35,9 +35,9 @@ commit final exige leitura própria na VPS.
 ## Categoria 2 — complemento de três produtos em 01/12/2026
 
 A [execução VPS #46654409614](https://github.com/martaxi-boss/VPS/actions/runs/46654409614)
-acrescentou mais três links do proprietário às 13:16 UTC/Lisboa. A contagem
-atual da categoria `hydrodermoabrasao-aqua-facial-multifuncoes` é
-**19 produtos públicos distintos**, com um lugar livre até ao limite de 20.
+acrescentou mais três links do proprietário às 13:16 UTC/Lisboa. Após esse
+complemento, a categoria `hydrodermoabrasao-aqua-facial-multifuncoes` ficou
+com **19 produtos públicos distintos** e um lugar livre naquela execução.
 
 | Oferta | ID AliExpress | Link original do proprietário | Preço observado EUR |
 | --- | --- | --- | --- |
