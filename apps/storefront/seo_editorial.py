@@ -29,11 +29,11 @@ PT_CATEGORY_GUIDES = {
         ),
     },
     "hydrodermoabrasao-aqua-facial-multifuncoes": {
-        "title": "Hidrodermoabrasão e Aqua Facial | Lowcost Europa",
+        "title": "Microdermoabrasão e Aqua Facial | Lowcost Europa",
         "description": (
-            "Explore equipamentos Aqua Facial e hidrodermoabrasão. Saiba "
-            "comparar ponteiras, consumíveis, limpeza e assistência antes de "
-            "consultar a oferta do parceiro."
+            "Compare equipamentos de microdermoabrasão, hidrodermoabrasão e "
+            "Aqua Facial. Consulte preços observados, ponteiras, consumíveis "
+            "e condições do vendedor."
         ),
         "heading": "O que verificar num equipamento Aqua Facial",
         "intro": (
@@ -51,11 +51,11 @@ PT_CATEGORY_GUIDES = {
         ),
     },
     "pressoterapia-vacuum-drenagem": {
-        "title": "Equipamentos de Pressoterapia e RF Tecar | Lowcost Europa",
+        "title": "Máquinas de Pressoterapia e RF Tecar | Lowcost Europa",
         "description": (
-            "Compare equipamentos de pressoterapia e radiofrequência Tecar. "
-            "Identifique a tecnologia da oferta, os acessórios e as condições "
-            "de assistência do vendedor."
+            "Compare preços observados de máquinas de pressoterapia e RF Tecar. "
+            "Confirme a tecnologia, os acessórios e as condições de assistência "
+            "junto do vendedor."
         ),
         "heading": "Pressoterapia e RF Tecar: diferenças a confirmar",
         "intro": (
@@ -75,9 +75,9 @@ PT_CATEGORY_GUIDES = {
     "hifu": {
         "title": "Máquinas HIFU e EMS para Estética | Lowcost Europa",
         "description": (
-            "Explore equipamentos HIFU e EMS para estética profissional. "
-            "Compare tecnologias, cartuchos, aplicadores, documentação e "
-            "condições de compra em Portugal."
+            "Compare preços observados de máquinas HIFU e EMS para estética "
+            "profissional. Confirme cartuchos, aplicadores e condições de "
+            "compra para Portugal."
         ),
         "heading": "HIFU e EMS: como comparar tecnologias diferentes",
         "intro": (
@@ -97,11 +97,11 @@ PT_CATEGORY_GUIDES = {
         ),
     },
     "diodo-laser-remocao-tatuagens-pigmentacao": {
-        "title": "Laser Díodo e Remoção de Pigmentos | Lowcost Europa",
+        "title": "Laser Díodo e Remoção de Tatuagens | Lowcost Europa",
         "description": (
-            "Explore equipamentos laser de díodo e remoção de pigmentos. "
-            "Distinga as finalidades, confirme especificações e formação, "
-            "e consulte as condições do fornecedor."
+            "Compare equipamentos de laser de díodo e remoção de tatuagens ou "
+            "pigmentos. Confirme a finalidade, os requisitos técnicos e "
+            "as condições do vendedor."
         ),
         "heading": "Laser de díodo e remoção de pigmentos não são equivalentes",
         "intro": (
