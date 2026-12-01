@@ -1,5 +1,5 @@
 [Unit]
-Description=Lowcost Europa private read-only AliExpress, Meta and Google Search Console reports
+Description=Lowcost Europa private read-only AliExpress affiliate order report
 After=network-online.target postgresql.service
 Wants=network-online.target
 
