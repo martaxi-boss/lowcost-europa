@@ -4,6 +4,69 @@ Revisão de 01/12/2026. As publicações abaixo têm prova própria na VPS e no 
 As secções de procedimento descrevem o código e os units versionados;
 não substituem a verificação dos serviços efetivamente carregados na VPS.
 
+## Categoria 3 — cinco adições e dois produtos já presentes em 01/12/2026
+
+A [execução VPS #46660295972](https://github.com/martaxi-boss/VPS/actions/runs/46660295972)
+publicou cinco produtos novos às 13:49 UTC/Lisboa. Dos sete links enviados,
+dois identificam produtos já públicos; os seus URLs manuais anteriores foram
+preservados. A categoria `pressoterapia-vacuum-drenagem`, apresentada como
+**Pressoterapia / RF Tecar**, passou de 12 para **17 produtos públicos distintos**,
+com três lugares livres até ao limite de 20 placements.
+
+### Produtos novos publicados
+
+| Oferta | ID AliExpress | Link original do proprietário | Preço observado EUR |
+| --- | --- | --- | --- |
+| 289 | 4000575865530 | https://s.click.aliexpress.com/e/_c4Wc2KrT | 513,35 |
+| 290 | 1005013201351335 | https://s.click.aliexpress.com/e/_c2yl5kSt | 895,07 |
+| 291 | 1005013371358632 | https://s.click.aliexpress.com/e/_c3ph8sZn | 444,53 |
+| 292 | 1005012395714558 | https://s.click.aliexpress.com/e/_c41SVW3b | 359,29 |
+| 293 | 1005012819614098 | https://s.click.aliexpress.com/e/_c4cBYRHF | 404,26 |
+
+Os cinco links foram guardados literalmente. Identidade, título, fotografia
+e preço foram obtidos pela integração AliExpress existente para PT/EUR.
+Os preços são observações da execução, não uma garantia de preço final no
+vendedor. Esta validação não certifica stock nem prazo de entrega atual.
+
+### Links recebidos para produtos já públicos
+
+| Oferta preservada | ID AliExpress | Link recebido neste lote | Link manual anterior preservado |
+| --- | --- | --- | --- |
+| 225 | 1005013222978073 | https://s.click.aliexpress.com/e/_c4qV98wZ | https://s.click.aliexpress.com/e/_c3mf6Dux |
+| 260 | 1005013065438120 | https://s.click.aliexpress.com/e/_c4qlYjez | https://s.click.aliexpress.com/e/_c3H4YA7p |
+
+Estes dois inputs não criaram ofertas ou cartões novos e não substituíram os
+URLs existentes. A oferta histórica 154, de origem legada `ALIEXPRESS`,
+partilha o ID do produto da oferta manual 225; foi preservada integralmente
+e continua sem placement nesta categoria. A deduplicação utiliza o ID do
+produto: o título igual das ofertas 254 e 293, com IDs AliExpress diferentes,
+não foi tratado como prova de duplicação.
+
+### Higienização e verificação
+
+O [preflight #46659570942](https://github.com/martaxi-boss/VPS/actions/runs/46659570942)
+encontrou 18 placements, 12 públicos e seis associados a ofertas já ocultas.
+A transação removeu apenas os placements 173, 176, 205, 211, 212 e 213.
+As ofertas 224, 227, 256, 262, 263 e 264 e os respetivos históricos continuam
+guardados. Os 12 placements públicos anteriores, as 18 ofertas anteriores
+e os placements das restantes quatro categorias foram preservados.
+Cavitação e Microdermoabrasão conservam 20 produtos cada.
+
+A publicação passou na primeira execução, com backup novo validado por
+checksum e uma única transação para a limpeza e as cinco adições. Foram
+confirmados 17 cartões nas páginas base/PT/ES, cinco imagens e preços novos
+no HTML, 17 encaminhamentos `HEAD` com `Location` exato, seis ofertas ocultas
+com 404 e zero aumento dos cliques das novas ofertas durante os testes.
+O navegador confirmou as 17 fotografias carregadas. As dimensões das cinco
+novas, pela ordem da tabela, foram 1536×1536, 792×792, 800×800, 800×800 e
+2017×2078.
+
+O código executado foi `ad1ec6c831101d099ce5885f4450755531dccee2`,
+igual ao GitHub no preflight. Fonte versionada limpa, ambiente privado e
+serviço preservados. Esta atualização é documental; o alinhamento do seu
+commit final exige leitura própria na VPS. A execução utilizou GitHub
+Actions e a ligação SSH existente, sem nova certificação Ferrari.
+
 ## Categoria 2 — vigésimo produto acrescentado em 01/12/2026
 
 A [execução VPS #46656181487](https://github.com/martaxi-boss/VPS/actions/runs/46656181487)

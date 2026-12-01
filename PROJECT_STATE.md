@@ -1,5 +1,17 @@
 # Lowcost Europa — Project State
 
+## Pressoterapia — 17 produtos verificados em 01/12/2026
+
+Esta atualização prevalece sobre as contagens históricas abaixo apenas para a categoria 3, `pressoterapia-vacuum-drenagem`, apresentada como **Pressoterapia / RF Tecar**.
+
+- **Montra atual:** dos sete links recebidos, cinco identificam produtos novos e dois identificam produtos já públicos. Os 12 produtos anteriores foram preservados e as ofertas 289–293 acrescentadas, totalizando **17 produtos públicos distintos** e três lugares livres até ao limite de 20 placements. Os cinco novos URLs foram guardados literalmente.
+- **Duplicados tratados:** o input `_c4qV98wZ` identifica o produto 1005013222978073, já publicado na oferta 225 com o URL manual `_c3mf6Dux`; o input `_c4qlYjez` identifica o produto 1005013065438120, já publicado na oferta 260 com `_c3H4YA7p`. Os URLs manuais existentes foram preservados, sem criar cartões duplicados nem substituir links. A oferta legada 154 também foi preservada, sem placement nesta categoria.
+- **Higienização:** removidos apenas os seis vínculos de ofertas já ocultas pelo proprietário (placements 173, 176, 205, 211, 212 e 213). As ofertas 224, 227, 256, 262, 263 e 264 e o respetivo histórico permanecem guardados. Os 12 placements públicos anteriores e os placements das restantes quatro categorias ficaram inalterados; Cavitação e Microdermoabrasão conservam 20 produtos cada.
+- **Prova real:** [publicação atómica VPS #46660295972](https://github.com/martaxi-boss/VPS/actions/runs/46660295972), concluída às 13:49 UTC/Lisboa. Passou na primeira execução, com backup novo validado por checksum, 17 cartões nas páginas base/PT/ES, cinco imagens e preços reais PT/EUR no HTML, 17 encaminhamentos HEAD exatos, seis ofertas ocultas com 404 e zero aumento dos cliques dos novos produtos durante os testes.
+- **Verificação visual:** as 17 fotografias carregaram no navegador. As dimensões das cinco novas, pela ordem das ofertas 289–293, foram 1536×1536, 792×792, 800×800, 800×800 e 2017×2078. A deduplicação utiliza o identificador AliExpress; títulos iguais de anúncios com IDs diferentes não foram usados como prova de duplicação.
+- **Aplicação:** a operação usou o código `ad1ec6c831101d099ce5885f4450755531dccee2`, igual no GitHub e na VPS no preflight. Esta atualização do estado e do procedimento é apenas documental, sem alterações de código, dependências ou migrações; o alinhamento do commit final exige leitura própria na VPS.
+- **Referência operacional atual:** [montras manuais, publicação, higiene e indisponibilidade](docs/operations/cavitation-manual-only-availability-20261109.md).
+
 ## Microdermoabrasão — 20 produtos verificados em 01/12/2026
 
 Esta atualização prevalece sobre as contagens históricas abaixo apenas para a categoria 2, `hydrodermoabrasao-aqua-facial-multifuncoes`.
