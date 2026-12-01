@@ -1,5 +1,17 @@
 # Lowcost Europa — Project State
 
+## HIFU / EMS — 17 produtos verificados em 01/12/2026
+
+Esta atualização prevalece sobre as contagens históricas abaixo apenas para a categoria 4, `hifu`, apresentada como **HIFU / EMS**.
+
+- **Montra atual:** sete links do proprietário identificaram sete produtos novos, distintos pelos IDs AliExpress. Os 10 produtos públicos anteriores foram preservados e as ofertas 294–300 acrescentadas, totalizando **17 produtos públicos distintos** e três lugares livres até ao limite de 20 placements. Os sete URLs foram guardados literalmente, sem regeneração ou substituição de links anteriores.
+- **Higienização:** removido apenas o placement 215, associado à oferta 266 já oculta pelo proprietário. A oferta e o respetivo histórico permanecem guardados. Os 10 placements públicos anteriores, as 11 ofertas anteriores e os placements das restantes categorias ficaram inalterados; Cavitação e Microdermoabrasão conservam 20 produtos cada e Pressoterapia conserva 17.
+- **Validação do fornecedor:** o [preflight #46664099367](https://github.com/martaxi-boss/VPS/actions/runs/46664099367) identificou sete IDs novos, sem ofertas existentes, mas a consulta de detalhe do segundo devolveu `ApiCallLimit`, com pausa indicada de um segundo. Uma [consulta isolada posterior #46664322039](https://github.com/martaxi-boss/VPS/actions/runs/46664322039) confirmou os seus dados antes de qualquer publicação. Esse limite temporário não foi tratado como indisponibilidade.
+- **Prova real:** [publicação atómica VPS #46664605236](https://github.com/martaxi-boss/VPS/actions/runs/46664605236), concluída às 14:12 UTC/Lisboa. Passou na primeira execução, com backup novo validado por checksum, 17 cartões nas páginas base/PT/ES, sete imagens e preços reais PT/EUR no HTML, 17 encaminhamentos HEAD exatos, oferta oculta com 404 e zero aumento dos cliques dos novos produtos durante os testes.
+- **Verificação visual:** as 17 fotografias carregaram no navegador. As dimensões das sete novas, pela ordem das ofertas 294–300, foram 800×800, 1080×1080, 2000×2000, 3024×3024, 863×863, 800×800 e 2127×2127. Títulos iguais de anúncios com IDs diferentes não foram usados como prova de duplicação.
+- **Aplicação:** a operação usou o código `866ace67ceb93c3d606e5d91ad31d40dcd67f036`, igual no GitHub e na VPS no preflight. Esta atualização do estado e do procedimento é apenas documental, sem alterações de código, dependências ou migrações; o alinhamento do commit final exige leitura própria na VPS.
+- **Referência operacional atual:** [montras manuais, publicação, higiene e indisponibilidade](docs/operations/cavitation-manual-only-availability-20261109.md).
+
 ## Pressoterapia — 17 produtos verificados em 01/12/2026
 
 Esta atualização prevalece sobre as contagens históricas abaixo apenas para a categoria 3, `pressoterapia-vacuum-drenagem`, apresentada como **Pressoterapia / RF Tecar**.

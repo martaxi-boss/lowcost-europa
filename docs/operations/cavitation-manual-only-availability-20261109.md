@@ -4,6 +4,61 @@ Revisão de 01/12/2026. As publicações abaixo têm prova própria na VPS e no 
 As secções de procedimento descrevem o código e os units versionados;
 não substituem a verificação dos serviços efetivamente carregados na VPS.
 
+## Categoria 4 — sete produtos acrescentados em 01/12/2026
+
+A [execução VPS #46664605236](https://github.com/martaxi-boss/VPS/actions/runs/46664605236)
+acrescentou os sete links do proprietário às 14:12 UTC/Lisboa. A categoria
+`hifu`, apresentada como **HIFU / EMS**, passou de 10 para **17 produtos
+públicos distintos**, com três lugares livres até ao limite de 20 placements.
+
+| Oferta | ID AliExpress | Link original do proprietário | Preço observado EUR |
+| --- | --- | --- | --- |
+| 294 | 1005008373871545 | https://s.click.aliexpress.com/e/_c3kDBEiD | 626,54 |
+| 295 | 1005007675284539 | https://s.click.aliexpress.com/e/_c3qHlwsV | 1383,79 |
+| 296 | 1005013090129881 | https://s.click.aliexpress.com/e/_c37alB3J | 417,53 |
+| 297 | 1005011982356924 | https://s.click.aliexpress.com/e/_c3ju7s4d | 2180,85 |
+| 298 | 1005013108127902 | https://s.click.aliexpress.com/e/_c2zgTO8N | 608,64 |
+| 299 | 1005007584825922 | https://s.click.aliexpress.com/e/_c4VTxHw9 | 570,33 |
+| 300 | 1005012956646462 | https://s.click.aliexpress.com/e/_c4q4AFmd | 751,85 |
+
+Os sete links foram guardados literalmente. Identidade, título, fotografia
+e preço foram obtidos pela integração AliExpress existente para PT/EUR.
+São observações da execução, não uma garantia de preço final no vendedor,
+stock ou prazo de entrega. A deduplicação utiliza o ID AliExpress: os títulos
+iguais das ofertas 294/295 e 229/297, com IDs diferentes, não foram tratados
+como prova de duplicação. A publicação manual respeita a escolha HIFU/EMS
+do proprietário e não utiliza o perfil de descoberta legado para rejeitar EMS.
+
+O [preflight #46664099367](https://github.com/martaxi-boss/VPS/actions/runs/46664099367)
+encontrou 11 placements, 10 públicos e um associado à oferta 266 já oculta.
+Os sete IDs não tinham qualquer oferta existente. A consulta de detalhe do
+segundo produto devolveu `ApiCallLimit`, indicando uma pausa de um segundo.
+A [validação isolada posterior #46664322039](https://github.com/martaxi-boss/VPS/actions/runs/46664322039)
+confirmou o ID, título, imagem e preço desse produto antes da publicação.
+O erro temporário não foi usado como prova de indisponibilidade.
+
+A transação removeu apenas o placement 215. A oferta 266 e o respetivo
+histórico continuam guardados. Os 10 placements públicos anteriores, as
+11 ofertas anteriores e os placements das restantes categorias foram
+preservados. Cavitação e Microdermoabrasão conservam 20 produtos cada;
+Pressoterapia conserva 17.
+
+A publicação passou na primeira execução, com backup novo validado por
+checksum e uma única transação para a limpeza e as sete adições. Os comandos
+foram espaçados por dois segundos, mantendo o cliente existente. Foram
+confirmados 17 cartões nas páginas base/PT/ES, sete imagens e preços novos
+no HTML, 17 encaminhamentos `HEAD` com `Location` exato, a oferta oculta
+com 404 e zero aumento dos cliques das novas ofertas durante os testes.
+O navegador confirmou as 17 fotografias carregadas. As dimensões das sete
+novas, pela ordem da tabela, foram 800×800, 1080×1080, 2000×2000, 3024×3024,
+863×863, 800×800 e 2127×2127.
+
+O código executado foi `866ace67ceb93c3d606e5d91ad31d40dcd67f036`,
+igual ao GitHub no preflight. Fonte versionada limpa, ambiente privado e
+serviço preservados. Esta atualização é documental; o alinhamento do seu
+commit final exige leitura própria na VPS. A execução utilizou GitHub
+Actions e a ligação SSH existente, sem nova certificação Ferrari.
+
 ## Categoria 3 — cinco adições e dois produtos já presentes em 01/12/2026
 
 A [execução VPS #46660295972](https://github.com/martaxi-boss/VPS/actions/runs/46660295972)
