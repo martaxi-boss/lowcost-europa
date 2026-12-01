@@ -4,6 +4,34 @@ Revisão de 01/12/2026. As publicações abaixo têm prova própria na VPS e no 
 As secções de procedimento descrevem o código e os units versionados;
 não substituem a verificação dos serviços efetivamente carregados na VPS.
 
+## Categoria 2 — vigésimo produto acrescentado em 01/12/2026
+
+A [execução VPS #46656181487](https://github.com/martaxi-boss/VPS/actions/runs/46656181487)
+acrescentou o último link fornecido pelo proprietário às 13:26 UTC/Lisboa.
+A categoria `hydrodermoabrasao-aqua-facial-multifuncoes` ficou com
+**20 produtos públicos distintos**, preenchendo o limite de 20 placements.
+
+| Oferta | ID AliExpress | Link original do proprietário | Preço observado EUR |
+| --- | --- | --- | --- |
+| 288 | 1005013500835267 | https://s.click.aliexpress.com/e/_c3eOXjPr | 300,75 |
+
+O [preflight #46655908298](https://github.com/martaxi-boss/VPS/actions/runs/46655908298)
+confirmou 19 placements públicos, nenhum vínculo residual e um produto novo,
+com identificação, título, fotografia e preço PT/EUR verificáveis. A operação
+preservou integralmente os 19 placements e ofertas anteriores e os placements
+das restantes categorias. Nenhum placement anterior foi removido.
+
+A publicação passou na primeira execução, com backup novo validado por
+checksum, 20 cartões nas páginas base/PT/ES, 20 encaminhamentos `HEAD`
+exatos e zero aumento dos cliques da nova oferta durante os testes. A fotografia
+carregou no navegador com dimensões 2000×2000. O preço é uma observação
+dessa execução, não uma garantia de preço final no vendedor.
+
+O código executado foi `96be86707992d512b48bcaacca96dfb52d314a4e`,
+igual ao GitHub no preflight. Fonte versionada limpa, ambiente privado e
+serviço preservados. Esta atualização é documental; o alinhamento do seu
+commit final exige leitura própria na VPS.
+
 ## Categoria 2 — complemento de três produtos em 01/12/2026
 
 A [execução VPS #46654409614](https://github.com/martaxi-boss/VPS/actions/runs/46654409614)
