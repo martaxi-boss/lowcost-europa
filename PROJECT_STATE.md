@@ -1,5 +1,16 @@
 # Lowcost Europa — Project State
 
+## Cavitação — quatro adições e higienização verificadas em 01/12/2026
+
+Esta atualização prevalece sobre as contagens históricas abaixo apenas para a categoria 1, `cavitacao-rf-vacuum-corpo`.
+
+- **Montra:** 16 produtos públicos anteriores preservados e quatro links manuais do proprietário acrescentados, totalizando **20 produtos públicos distintos**. Ofertas novas 270–273; URLs afiliados guardados literalmente, sem regeneração.
+- **Higienização:** removidos apenas os quatro vínculos residuais de ofertas já ocultas pelo proprietário (placements 144, 145, 146 e 156). As ofertas 195, 196, 197 e 207, os seus URLs e o histórico permanecem guardados. As restantes quatro categorias mantiveram os seus vínculos e ofertas.
+- **Prova real:** [publicação atómica e verificação VPS #46648869227](https://github.com/martaxi-boss/VPS/actions/runs/46648869227), concluída às 12:43 UTC/Lisboa. Backup com checksum, 20 cartões nas páginas base/PT/ES, quatro imagens e preços reais PT/EUR no HTML, 20 encaminhamentos HEAD exatos, quatro ofertas ocultas com 404 e zero aumento dos cliques dos novos produtos durante os testes.
+- **Verificação visual:** as quatro fotografias carregaram no navegador, com dimensões naturais positivas. Não foi realizado novo ensaio em telemóvel físico nesta intervenção.
+- **Aplicação:** a operação de dados usou o código `68bc3c4a2921a0db31d29fad6446234a733d1229`, já igual no GitHub e na VPS. Esta atualização do estado e do procedimento é apenas documental, sem alterações de código, dependências ou migrações.
+- **Referência operacional atual:** [montras manuais, publicação, higiene e indisponibilidade](docs/operations/cavitation-manual-only-availability-20261109.md). As instruções antigas de lote 5 e timer de duas horas nesse documento foram substituídas pelo comportamento atual do código; a configuração carregada na VPS exige verificação própria.
+
 ## Estado operacional vigente — revisão de 18/11/2026
 
 Esta secção prevalece sobre o histórico abaixo e aplica as instruções do proprietário de 12 e 16/11. A revisão inicial de sete dias foi **entregue em 16/11/2026** nesta conversa; não a repetir. Continuar a mesma tarefa de seis em seis horas, sem duplicados.

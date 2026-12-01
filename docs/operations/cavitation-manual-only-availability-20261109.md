@@ -1,76 +1,184 @@
-# Cavitação — montra manual e proteção de indisponibilidade (09/11/2026)
+# Montras manuais — publicação e proteção de indisponibilidade
 
-## Fonte de verdade da montra
+Revisão de 01/12/2026. A publicação abaixo tem prova própria na VPS e no site.
+As secções de procedimento descrevem o código e os units versionados;
+não substituem a verificação dos serviços efetivamente carregados na VPS.
 
-Somente os produtos de `Offer.Source.ALIEXPRESS_OWNER` publicados explicitamente
-pelo proprietário aparecem na montra `cavitacao-rf-vacuum-corpo`. Os 17 links
-originais foram publicados e verificados na execução
-[VPS #42700105054](https://github.com/martaxi-boss/VPS/actions/runs/42700105054)
-sem regeneração. O limite global continua a ser 20 produtos por categoria.
+## Publicação verificada em 01/12/2026
 
-Na categoria Cavitação, os interfaces privados
-`/painel/familias/cavitacao-rf-vacuum-corpo/` e a página pública quando o
-proprietário está autenticado mostram **MONTRA** e
-**ELIMINAR DA MONTRA** com uma segunda confirmação explícita.
-O POST protegido por autenticação staff e CSRF usa o serviço de ocultação
-editorial existente. O link original e os dados de cliques ficam preservados,
-mas a oferta deixa de ser pública e `/go/<id>/` deixa de encaminhar.
+A [execução VPS #46648869227](https://github.com/martaxi-boss/VPS/actions/runs/46648869227)
+acrescentou os quatro links seguintes numa transação única, às 12:43 UTC/Lisboa.
+Os dados comerciais foram obtidos pela integração AliExpress existente para PT/EUR.
 
-As rotas históricas de rever, aprovar, rejeitar, revalidar, mover e
-publicar gerando um link devolvem HTTP 403 **apenas para esta categoria**.
-A descoberta semanal mantém a categoria no relatório histórico, mas não
-faz pesquisa nem cria candidatos novos para Cavitação. A manutenção
-de ofertas automáticas `ALIEXPRESS` exclui os produtos históricos ligados
-a esta categoria; os produtos `ALIEXPRESS_OWNER` já estavam excluídos.
-As outras quatro categorias mantêm a lógica e painel anteriores.
+| Oferta | ID AliExpress | Link original do proprietário | Preço observado EUR |
+| --- | --- | --- | --- |
+| 270 | 1005013136878071 | https://s.click.aliexpress.com/e/_c3GIouPF | 154,51 |
+| 271 | 1005013028885344 | https://s.click.aliexpress.com/e/_c4lYZ8J3 | 1 230,50 |
+| 272 | 1005013191340968 | https://s.click.aliexpress.com/e/_c3KMBKDn | 2 273,29 |
+| 273 | 1005011696780406 | https://s.click.aliexpress.com/e/_c38w5fTP | 122,09 |
 
-## Preço observado — separação entre evidência e atualização
+São observações dessa execução, não preços finais garantidos. O quarto produto
+teve uma resposta de erro inicial; a [consulta seguinte #46648202093](https://github.com/martaxi-boss/VPS/actions/runs/46648202093)
+devolveu ID, título, imagem e preço corretos, confirmados de novo na publicação.
+Não foi classificado como indisponível por causa desse erro transitório.
 
-A montra manual não deve perder o último preço **PT/EUR realmente registado**
-apenas porque passou o prazo de 24 horas aplicado às ofertas automáticas.
-A apresentação usa a última observação válida (EUR positivo, data não futura,
-mercado PT) preservando **o valor e a data originais**, sem a apresentar como
-preço atual garantido. Após sete dias, mostra um aviso explícito de antiguidade.
-Se nunca houve observação PT/EUR válida, mantém «Não disponível»: não converte
-preços ES, não inventa valores e não consulta o AliExpress para atualizar preços.
+O [preflight #46647844100](https://github.com/martaxi-boss/VPS/actions/runs/46647844100)
+encontrou 20 vínculos e 16 ofertas públicas. Foram removidos apenas os vínculos
+144, 145, 146 e 156, correspondentes às ofertas já ocultas 195, 196, 197 e 207.
+As ofertas e os respetivos históricos não foram apagados. Os 16 produtos
+públicos anteriores e as restantes quatro categorias ficaram preservados.
+O resultado foi **20 vínculos / 20 produtos públicos distintos**.
 
-A manutenção automática conserva o controlo de 24 horas nas restantes quatro
-categorias. O monitor da Cavitação continua limitado à indisponibilidade e
-não escreve preços, imagens, títulos ou links.
+O run confirma backup novo com checksum, páginas base/PT/ES com 20 cartões,
+quatro imagens e preços no HTML, 20 redirecionamentos `HEAD` com `Location`
+exato, quatro ofertas ocultas a devolver 404 e zero aumento dos cliques dos
+novos produtos durante os testes. A inspeção posterior no navegador confirmou
+as quatro fotografias carregadas: 1000×1000, 2000×2000, 832×829 e 2048×2048.
 
-## Único automatismo permitido: indisponibilidade
+O código executado foi `68bc3c4a2921a0db31d29fad6446234a733d1229`, igual ao
+GitHub no preflight. A árvore versionada estava limpa antes e depois;
+ambiente privado e serviço foram preservados. Esta prova não equivale a uma
+nova certificação Ferrari, auditoria SEO geral ou verificação de todos os timers.
 
-O serviço privado `lowcost-europa-cavitation-availability.service` corre
-através de um horário systemd calendar explícito, nas horas UTC pares (com atraso aleatório de até 15 min).
-Verifica **no máximo 5** ofertas manuais/publicadas por execução em ordem
-da verificação mais antiga (17 produtos = cobertura rotativa).
-Usa exclusivamente o método AliExpress de **detalhes** do produto; nunca
-chama a geração de links, não publica novos produtos nem modifica
-`affiliate_url`, títulos, imagens ou preços.
+## Histórico de 09/11/2026
 
-Uma oferta sai da montra somente se houver **duas verificações consecutivas**
-com indicações explícitas de indisponibilidade (estado de anúncio como
-`offline`, `unavailable`, `out of stock`, `removed` ou erro oficial
-específico `product does not exist`) separadas por **pelo menos 3 horas**,
-e não mais de 7 dias. Marca `owner_hidden=True` e `is_active=False`, sem
-apagamento de dados. A oferta não volta automaticamente à montra.
-Observações `UNKNOWN`, erros de rede, problemas de autenticação, API 429,
-falta de informação de stock ou discordância de ID **não são prova**
-de indisponibilidade e não provocam remoção.
+A implementação inicial era limitada a Cavitação. Os 17 links originais foram
+registados como publicados, sem regeneração, na execução
+[VPS #42700105054](https://github.com/martaxi-boss/VPS/actions/runs/42700105054).
+Essa contagem é histórica, não a contagem atual da categoria.
 
-**Limitação real:** a API de afiliados pode não disponibilizar o estado de
-stock/variante. Nesses casos a verificação não pode certificar disponibilidade
-nem detetar todos os anúncios removidos; não deve alegar 100% de cobertura.
-O monitor regista quantidade de verificações, estados inconclusivos e remoções.
-A atribuição de comissões continua a depender do portal AliExpress.
+As instruções antigas de lote 5, timer de duas horas e confirmação de
+indisponibilidade entre 3 horas e 7 dias foram substituídas pelo comportamento
+versionado descrito abaixo. Não as reutilizar para configurar produção.
 
-## Requisitos de implementação na VPS
+## Âmbito atual das montras manuais
 
-Não ativar timer apenas porque estes ficheiros estão no GitHub.
-Após CI e deploy de código exato, instalar os dois systemd units no
-diretório próprio de serviços do projeto, validar o conteúdo com os
-ficheiros versionados, `systemctl daemon-reload`, habilitar somente o
-timer específico e executar uma verificação real sem apagar os 17 produtos
-por respostas ambíguas. Confirmar `systemctl list-timers`, SHA do código,
-URLs públicos PT/ES, 17 `/go/` e todos os serviços prévios.
-Preservar env, segredos, backup e projetos vizinhos.
+[`manual_storefront.py`](../../apps/catalog/services/manual_storefront.py)
+declara cinco categorias manuais:
+
+- `cavitacao-rf-vacuum-corpo`;
+- `hydrodermoabrasao-aqua-facial-multifuncoes`;
+- `pressoterapia-vacuum-drenagem`;
+- `hifu`;
+- `diodo-laser-remocao-tatuagens-pigmentacao`.
+
+Os produtos escolhidos pelo proprietário usam `Offer.Source.ALIEXPRESS_OWNER`
+e conservam o link afiliado original. A descoberta semanal não pesquisa nem
+cria candidatos nestas cinco categorias. A manutenção automática legada
+exclui as ofertas manuais e as ofertas antigas associadas a estas categorias.
+Não reativar descoberta, aprovação automática ou geração de links.
+
+O painel privado de cada categoria mostra a **MONTRA** e **ELIMINAR DA MONTRA**,
+sem os controlos antigos de rever, aprovar, rejeitar, revalidar, mover ou
+publicar gerando links; essas operações são recusadas nas categorias manuais.
+O POST de ocultação exige autenticação staff e CSRF. Preserva a oferta, o
+link original, observações e cliques, mas retira a oferta pública e impede
+o encaminhamento em `/go/<id>/`.
+
+O painel privado filtra a fonte `ALIEXPRESS_OWNER`. A consulta pública usa
+o critério partilhado de elegibilidade, que também admite ofertas legadas
+`ALIEXPRESS` elegíveis. Por isso, a ausência de placements legados residuais
+deve ser verificada nos dados e na página pública; não é garantida apenas
+pelo nome da categoria ou pela apresentação do painel manual.
+
+## Acrescentar links e higienizar a categoria
+
+Usar o comando existente, uma vez por URL fornecido pelo proprietário:
+
+```bash
+python manage.py publish_owner_affiliate_link --family cavitacao-rf-vacuum-corpo 'URL_AFILIADO_ORIGINAL'
+```
+
+**Para acrescentar, não usar `--replace-family`: essa opção elimina todos os
+placements anteriores da categoria.** `owner_manual_product_intake` pertence
+à antiga fila de candidatos e recusa as categorias manuais.
+
+[`publish_owner_affiliate_link.py`](../../apps/catalog/management/commands/publish_owner_affiliate_link.py)
+resolve o ID do produto e exige detalhes verificáveis da API para PT/EUR:
+ID correspondente, título preenchido e preço EUR positivo. Guarda o URL
+fornecido literalmente, sem gerar outro. Não inventar títulos, imagens,
+preços, stock ou elegibilidade de comissão quando a consulta falhar.
+
+Antes de publicar um lote, verificar todos os destinos e os placements atuais.
+A unicidade da oferta é por `(source, external_product_id)`; a do placement
+é por `(offer, product_family)`. Um produto manual já existente com outro
+URL é recusado pelo comando, sem substituir o link anterior. Mesmo ID e
+mesmo URL reutilizam a oferta e o placement, desde que a oferta seja
+publicável e o teste de capacidade permita executar o comando.
+
+O limite é **20 placements por categoria** no comando de publicação,
+incluindo placements de ofertas ocultas ou inativas. A capacidade é
+verificada antes da pesquisa de uma oferta existente; repetir um link numa
+categoria com 20 placements também é recusado. Não confundir esta contagem
+com a quantidade de produtos visíveis nem aumentar o limite para ocultar
+resíduos. Identificar precisamente os placements residuais antes de qualquer
+limpeza, conservar um registo anterior e preservar produtos ativos, URLs
+originais, ofertas, observações, cliques e encomendas históricas.
+
+Após a alteração, confirmar a ausência de duplicados por produto na página
+pública, os produtos anteriores preservados, o limite e os quatro outros
+catálogos inalterados. Para verificar cada encaminhamento sem criar cliques
+artificiais, usar `HEAD /go/<id>/` e comparar `Location` com o URL original.
+
+## Preços observados
+
+As ofertas manuais conservam o último preço EUR factual com a sua data
+original, mesmo depois de 24 horas. Novas observações apenas de
+disponibilidade não apagam esse preço. Após sete dias, a apresentação inclui
+um aviso de antiguidade; o preço atual deve ser confirmado no vendedor.
+Sem observação válida, não inventar um valor. A referência PT não deve
+usar dados ES para simular validação portuguesa; as páginas ES podem usar
+evidência ES recente quando ela exista.
+
+O monitor não atualiza preços, títulos, imagens ou links em nenhuma das
+cinco categorias. O prazo de 24 horas permanece aplicável às ofertas
+automáticas, não às outras quatro montras manuais.
+
+## Monitor de indisponibilidade versionado
+
+Apesar do nome histórico, `monitor_cavitation_availability` verifica
+**as cinco categorias manuais**. Não aceita `--family` e não deve ser
+executado como se fosse uma higienização exclusiva de Cavitação.
+
+Os units versionados
+[`service`](../../deploy/systemd/lowcost-europa-cavitation-availability.service)
+e [`timer`](../../deploy/systemd/lowcost-europa-cavitation-availability.timer)
+definem lote de **10** ofertas, execução de calendário **a cada 10 minutos**,
+atraso aleatório até 30 segundos, arranque após 5 minutos e `Persistent=true`.
+O lote seleciona ofertas manuais ativas, não ocultas e com placement numa
+dessas categorias, por ordem da verificação PT mais antiga. Isto descreve
+os ficheiros GitHub, não confirma que o timer esteja instalado ou ativo.
+
+O serviço usa exclusivamente detalhes do produto na API existente. Nunca
+gera links, publica produtos ou reativa ofertas ocultas. O código atual de
+[`cavitation_availability.py`](../../apps/catalog/services/cavitation_availability.py)
+aplica duas situações:
+
+- **Remoção definitiva:** estados explícitos `removed`/`deleted`, ou erros
+  reconhecidos de produto inexistente, não encontrado ou removido, permitem
+  ocultação no primeiro sinal inequívoco.
+- **Indisponibilidade temporária:** exige duas observações consecutivas
+  `UNAVAILABLE`, separadas por **pelo menos 20 minutos e no máximo 6 horas**.
+  Um único sinal temporário fica a aguardar confirmação.
+
+A ocultação marca `owner_hidden=True` e `is_active=False`, sem apagar dados
+ou placements. `UNKNOWN`, falhas de rede/autenticação, API 429, falta de
+informação de stock ou discordância de ID não demonstram indisponibilidade
+e não provocam remoção por si sós.
+
+A API de afiliados pode omitir stock ou variantes. O monitor regista os
+resultados inconclusivos e não certifica disponibilidade integral nem
+atribuição de comissões; esta continua dependente do portal AliExpress.
+
+## Verificação do alinhamento com a VPS
+
+Comparar o SHA e o estado dos ficheiros da aplicação com o GitHub. Inspecionar
+os units efetivamente carregados, os respetivos caminhos e conteúdos,
+`systemctl list-timers` e a última execução antes de afirmar alinhamento.
+Ficheiros versionados ou CI verde não provam instalação nem ativação.
+
+Uma correção apenas documental não exige reiniciar a aplicação ou reinstalar
+o timer. Se existir divergência funcional comprovada, aplicar só a correção
+necessária pelo processo existente, preservando env, segredos, backup,
+histórico e projetos vizinhos. Confirmar os URLs públicos PT/ES e os
+encaminhamentos esperados com as contagens efetivas da intervenção.
