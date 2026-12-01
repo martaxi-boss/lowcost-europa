@@ -4,7 +4,38 @@ Revisão de 01/12/2026. As publicações abaixo têm prova própria na VPS e no 
 As secções de procedimento descrevem o código e os units versionados;
 não substituem a verificação dos serviços efetivamente carregados na VPS.
 
-## Categoria 2 — publicação verificada em 01/12/2026
+## Categoria 2 — complemento de três produtos em 01/12/2026
+
+A [execução VPS #46654409614](https://github.com/martaxi-boss/VPS/actions/runs/46654409614)
+acrescentou mais três links do proprietário às 13:16 UTC/Lisboa. A contagem
+atual da categoria `hydrodermoabrasao-aqua-facial-multifuncoes` é
+**19 produtos públicos distintos**, com um lugar livre até ao limite de 20.
+
+| Oferta | ID AliExpress | Link original do proprietário | Preço observado EUR |
+| --- | --- | --- | --- |
+| 285 | 1005011880082104 | https://s.click.aliexpress.com/e/_c3G7LRil | 506,38 |
+| 286 | 1005012942136267 | https://s.click.aliexpress.com/e/_c3PgPjxR | 56,04 |
+| 287 | 1005012030784706 | https://s.click.aliexpress.com/e/_c3zd54wv | 260,75 |
+
+O [preflight #46654042106](https://github.com/martaxi-boss/VPS/actions/runs/46654042106)
+confirmou 16 placements públicos, nenhum vínculo residual e três produtos
+novos, distintos e com dados reais para PT/EUR. A publicação preservou
+integralmente os 16 placements e ofertas anteriores e os placements das
+restantes categorias. Nenhum placement anterior foi removido.
+
+O lote passou na primeira execução, com backup novo validado por checksum.
+Foram confirmados 19 cartões nas páginas base/PT/ES, os três novos preços e
+imagens no HTML, 19 encaminhamentos `HEAD` exatos e zero aumento dos cliques
+dos novos produtos durante os testes. No navegador, as três fotografias
+carregaram com dimensões 2000×2000, 1000×1000 e 1000×1000, pela ordem da
+tabela. Os preços são observações da execução, não preços finais garantidos.
+
+O código executado foi `d9415bc4715b2528ed1d9f447183e83b0884623a`,
+igual ao GitHub no preflight. Fonte versionada limpa, ambiente privado e
+serviço preservados. Esta atualização é documental; o alinhamento do seu
+commit final exige leitura própria na VPS.
+
+## Categoria 2 — lote inicial de oito produtos em 01/12/2026
 
 A [execução VPS #46652536120](https://github.com/martaxi-boss/VPS/actions/runs/46652536120)
 acrescentou os oito links seguintes numa transação única, às 13:05 UTC/Lisboa,

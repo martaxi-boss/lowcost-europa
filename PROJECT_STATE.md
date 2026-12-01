@@ -1,15 +1,15 @@
 # Lowcost Europa — Project State
 
-## Microdermoabrasão — oito adições e higienização verificadas em 01/12/2026
+## Microdermoabrasão — 19 produtos verificados em 01/12/2026
 
 Esta atualização prevalece sobre as contagens históricas abaixo apenas para a categoria 2, `hydrodermoabrasao-aqua-facial-multifuncoes`.
 
-- **Montra:** oito produtos públicos anteriores preservados e oito links manuais do proprietário acrescentados, totalizando **16 produtos públicos distintos**. Ofertas novas 277–284; URLs afiliados guardados literalmente, sem regeneração. Restam quatro lugares até ao limite de 20 placements.
-- **Higienização:** removidos apenas os oito vínculos residuais de ofertas já ocultas pelo proprietário (placements 164, 167, 168, 170, 192, 193, 194 e 197). As ofertas 215, 218, 219, 221, 243, 244, 245 e 248, os seus URLs e o histórico permanecem guardados. As restantes quatro categorias mantiveram os seus vínculos; Cavitação continua com os 20 vínculos verificados na intervenção anterior.
-- **Prova real:** [publicação atómica e verificação VPS #46652536120](https://github.com/martaxi-boss/VPS/actions/runs/46652536120), concluída às 13:05 UTC/Lisboa. Backup com checksum, 16 cartões nas páginas base/PT/ES, oito imagens e preços reais PT/EUR no HTML, 16 encaminhamentos HEAD exatos, oito ofertas ocultas com 404 e zero aumento dos cliques dos novos produtos durante os testes.
-- **Recuperação comprovada:** a primeira tentativa foi revertida integralmente após um `CommandError` no quarto produto. O [diagnóstico de leitura #46652428225](https://github.com/martaxi-boss/VPS/actions/runs/46652428225) confirmou a categoria original intacta, nenhuma das oito novas ofertas persistida e dados válidos do quarto produto antes da repetição completa.
-- **Verificação visual:** as 16 fotografias da categoria, incluindo as oito novas, carregaram no navegador com dimensões naturais positivas.
-- **Aplicação:** a operação de dados usou o código `8119bcc7228eaa9aa2bd0ff0b6a59a603378b3a1`, igual no GitHub e na VPS. Esta atualização do estado e do procedimento é apenas documental, sem alterações de código, dependências ou migrações.
+- **Montra atual:** 16 produtos públicos anteriores preservados e mais três links manuais do proprietário acrescentados, totalizando **19 produtos públicos distintos**. Ofertas novas 285–287; URLs afiliados guardados literalmente, sem regeneração. Resta um lugar até ao limite de 20 placements.
+- **Higienização:** o preflight complementar encontrou 16 placements públicos e nenhum vínculo residual; esta adição não removeu placements anteriores. A limpeza do primeiro lote tinha removido apenas os oito vínculos de ofertas já ocultas (164, 167, 168, 170, 192, 193, 194 e 197). As ofertas históricas 215, 218, 219, 221, 243, 244, 245 e 248 permanecem guardadas. As restantes quatro categorias mantiveram os seus vínculos; Cavitação conserva 20.
+- **Prova real atual:** [publicação atómica complementar VPS #46654409614](https://github.com/martaxi-boss/VPS/actions/runs/46654409614), concluída às 13:16 UTC/Lisboa. Backup com checksum, 19 cartões nas páginas base/PT/ES, três imagens e preços reais PT/EUR no HTML, 19 encaminhamentos HEAD exatos e zero aumento dos cliques dos novos produtos durante os testes.
+- **Verificação visual:** as três novas fotografias carregaram no navegador, com dimensões 2000×2000, 1000×1000 e 1000×1000. As 16 fotografias anteriores tinham sido verificadas no lote inicial.
+- **Histórico do primeiro lote:** [publicação VPS #46652536120](https://github.com/martaxi-boss/VPS/actions/runs/46652536120) acrescentou as ofertas 277–284 e deixou 16 produtos. A tentativa anterior desse lote de oito foi revertida integralmente após um `CommandError` no quarto produto; o [diagnóstico de leitura #46652428225](https://github.com/martaxi-boss/VPS/actions/runs/46652428225) confirmou a categoria original intacta e dados válidos antes da repetição completa. O complemento de três produtos passou na primeira execução.
+- **Aplicação:** a adição complementar usou o código `d9415bc4715b2528ed1d9f447183e83b0884623a`, igual no GitHub e na VPS. Esta atualização do estado e do procedimento é apenas documental, sem alterações de código, dependências ou migrações.
 - **Referência operacional atual:** [montras manuais, publicação, higiene e indisponibilidade](docs/operations/cavitation-manual-only-availability-20261109.md).
 
 ## Cavitação — quatro adições e higienização verificadas em 01/12/2026
