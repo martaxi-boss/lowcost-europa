@@ -36,7 +36,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 1
-      - name: Delete only exact heads of already-merged same-repo PRs
+      - name: Archive and remove only completed same-repo PR heads
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
           script: |
@@ -56,20 +56,25 @@ jobs:
             const openHeads = new Set(
               openPulls.filter(p => p.head?.repo?.full_name === fullName)
                 .map(p => p.head.ref));
-            const merged = new Map();
+            const closedHeads = new Map();
+            const mergedIntoMain = new Set();
             for (const p of closedPulls) {
-              if (p.merged_at && p.head?.repo?.full_name === fullName
+              if (p.base?.ref === 'main'
+                  && p.base?.repo?.full_name === fullName
+                  && p.head?.repo?.full_name === fullName
                   && p.head.ref !== 'main') {
-                const heads = merged.get(p.head.ref) || new Set();
+                const heads = closedHeads.get(p.head.ref) || new Set();
                 heads.add(p.head.sha);
-                merged.set(p.head.ref, heads);
+                closedHeads.set(p.head.ref, heads);
+                if (p.merged_at) mergedIntoMain.add(p.head.sha);
               }
             }
-            let removed = 0, preserved = 0, changed = 0;
-            const readLive = async (name) => {
+            const archiveDate = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+            let archived = 0, removed = 0, preserved = 0, changed = 0;
+            const readRef = async (ref) => {
               try {
                 return (await github.rest.git.getRef({
-                  owner, repo, ref: 'heads/' + name
+                  owner, repo, ref
                 })).data.object.sha;
               } catch (e) {
                 if (e.status === 404) return null;
@@ -79,42 +84,105 @@ jobs:
             for (const b of branches) {
               const name = b.name;
               const sha = b.commit.sha;
-              if (name === 'main' || !/^(builder|ops|hygiene|rea|design|docs|fix|chore|feat|feature|seo)\//.test(name)
-                  || openHeads.has(name) || !merged.get(name)?.has(sha)) {
+              if (name === 'main' || b.protected !== false
+                  || !/^(?:(builder|ops|hygiene|rea|design|docs|fix|chore|feat|feature|seo|ci|qa)\/|seo-)/.test(name)
+                  || openHeads.has(name) || !closedHeads.get(name)?.has(sha)
+                  || !mergedIntoMain.has(sha)) {
                 preserved++;
                 continue;
               }
-              if (await readLive(name) !== sha) {
+              // A closed alias is eligible only when its exact head was merged
+              // into main by another same-repository PR. Never infer ancestry
+              // from the shallow checkout or archive an unreviewed newer head.
+              if (await readRef('heads/' + name) !== sha) {
                 changed++;
                 continue;
               }
-              const result = await exec.getExecOutput('git', [
-                'push',
-                '--force-with-lease=refs/heads/' + name + ':' + sha,
-                'origin',
-                ':refs/heads/' + name
+              const fetched = await exec.getExecOutput('git', [
+                'fetch', '--no-tags', '--depth=1', 'origin', 'refs/heads/' + name
               ], { ignoreReturnCode: true, silent: true });
-              if (result.exitCode !== 0) {
-                const live = await readLive(name);
-                if (live === null) {
-                  removed++;
-                  continue;
-                }
-                if (live !== sha) {
+              if (fetched.exitCode !== 0) {
+                if (await readRef('heads/' + name) !== sha) {
                   changed++;
                   continue;
                 }
-                throw new Error('Exact-lease deletion failed for ' + name
-                  + ': ' + (result.stderr || result.stdout).slice(0, 500));
+                throw new Error('Cannot fetch inspected branch head: ' + name);
               }
+              const fetchedHead = await exec.getExecOutput('git', [
+                'rev-parse', 'FETCH_HEAD'
+              ], { silent: true });
+              if (fetchedHead.stdout.trim() !== sha) {
+                changed++;
+                continue;
+              }
+              let liveBranch;
+              try {
+                liveBranch = (await github.rest.repos.getBranch({
+                  owner, repo, branch: name
+                })).data;
+              } catch (e) {
+                if (e.status !== 404) throw e;
+                changed++;
+                continue;
+              }
+              if (liveBranch.commit.sha !== sha) {
+                changed++;
+                continue;
+              }
+              const livePulls = await github.paginate(github.rest.pulls.list, {
+                owner, repo, state: 'open', head: owner + ':' + name, per_page: 100
+              });
+              if (liveBranch.protected !== false || livePulls.some(
+                  p => p.head?.repo?.full_name === fullName && p.head.ref === name)) {
+                preserved++;
+                continue;
+              }
+              const tag = 'archive/lowcost-hygiene-' + archiveDate + '/' + name;
+              // Existing tags are never moved, even when they match. Leave the
+              // branch intact so every deletion has a newly created atomic archive.
+              if (await readRef('tags/' + tag) !== null) {
+                preserved++;
+                core.info('Preserved branch with existing archive tag: ' + name);
+                continue;
+              }
+              const result = await exec.getExecOutput('git', [
+                'push', '--atomic',
+                '--force-with-lease=refs/heads/' + name + ':' + sha,
+                '--force-with-lease=refs/tags/' + tag + ':',
+                'origin',
+                sha + ':refs/tags/' + tag,
+                ':refs/heads/' + name
+              ], { ignoreReturnCode: true, silent: true });
+              const live = await readRef('heads/' + name);
+              const saved = await readRef('tags/' + tag);
+              if (result.exitCode !== 0) {
+                if (live === sha && saved !== null) {
+                  preserved++;
+                  core.info('Preserved branch after concurrent archive creation: ' + name);
+                  continue;
+                }
+                if (live !== null && live !== sha) {
+                  changed++;
+                  continue;
+                }
+                if (live !== null || saved !== sha) {
+                  throw new Error('Atomic archive/deletion failed for ' + name);
+                }
+                // A lost push response is accepted only with both remote facts.
+              }
+              if (live !== null || saved !== sha) {
+                throw new Error('Archive/deletion readback mismatch for ' + name);
+              }
+              archived++;
               removed++;
-              core.info('Cleaned merged PR ref: ' + name);
+              core.info('Archived completed PR ref: ' + name + ' -> ' + tag + ' @ ' + sha);
             }
-            core.info('HYGIENE_BRANCH_SUMMARY removed=' + removed
+            core.info('HYGIENE_BRANCH_SUMMARY archived=' + archived + ' removed=' + removed
               + ' preserved=' + preserved + ' advanced=' + changed);
             await core.summary.addHeading('Lowcost Europa branch hygiene')
-              .addRaw('Merged PR branches removed: ' + removed + '\n\n')
-              .addRaw('Preserved refs (main, closed unmerged, other): '
+              .addRaw('Completed PR heads archived and removed: ' + removed + '\n\n')
+              .addRaw('Archive prefix: archive/lowcost-hygiene-' + archiveDate + '/\n\n')
+              .addRaw('Preserved refs (main, protected, open PR, unmatched, existing archive): '
                 + preserved + '\n\n')
               .addRaw('Advanced or changed refs preserved: ' + changed)
               .write();

@@ -2,6 +2,22 @@
 
 Status: regra permanente do projeto.
 
+## Âmbito atual — cinco montras manuais
+
+Reconciliado em 01/12/2026 com o código e o [estado do projeto](../../PROJECT_STATE.md).
+Cavitação, Microdermoabrasão, Pressoterapia, HIFU / EMS e Diodo Laser usam o
+[procedimento das cinco montras manuais](../operations/cavitation-manual-only-availability-20261109.md).
+
+- A publicação usa `publish_owner_affiliate_link`, com o URL original fornecido pelo proprietário, sem regeneração. O comando valida identidade, título e preço PT/EUR pela integração existente e cria a fonte `ALIEXPRESS_OWNER`.
+- A proveniência manual não constitui uma alegação de promoção afiliada verificada: a oferta é criada com `affiliate_promotion_status=UNKNOWN` e `affiliate_promotion_verified_at=None`. Não preencher esses campos com verificações fictícias.
+- O limite do comando é **20 placements por categoria**, incluindo ofertas ocultas ou inativas. Acrescentar não usa `--replace-family`; produtos anteriores e URLs originais devem ser preservados. A higiene limita-se aos vínculos residuais de ofertas já ocultas, identificados nos dados, preservando ofertas e histórico.
+- Descoberta semanal e manutenção automática legadas devem permanecer desativadas. O único monitor automático do catálogo é `monitor_cavitation_availability`, para as cinco categorias, com lote máximo de 10 e timer versionado a cada 10 minutos. Não gera links nem reativa ofertas; a configuração carregada na VPS exige verificação própria.
+
+As secções de discovery, Candidates, approval, revalidação e aprendizagem
+abaixo descrevem o **fluxo legado**, que não é o caminho de publicação das
+cinco montras manuais. Não autorizam reativar esse fluxo. Os princípios de
+preservação de histórico, decisão do proprietário e informação factual mantêm-se.
+
 ## Hierarquia imutável
 
 1. Shipping / protocolo.
@@ -21,15 +37,19 @@ Discovery pode criar Candidates PENDING com shipping desconhecido e a fila priva
 
 APPROVE significa que o Owner abriu o anúncio e confirmou disponibilidade, equipamento, família, entrega em Portugal e origem dentro do conjunto permitido. O botão APROVAR é a própria atestação; não é necessário preencher país individual. Approval não é sinal positivo de aprendizagem da família; **APPROVE != PUBLISH**. Uma nova Offer aprovada nasce com `owner_hidden=True`. Approval nunca limpa `owner_hidden` de uma Offer existente. Campos históricos `ship_from_country` e `ship_from_verified_at` são preservados quando já existem, mas nunca são inventados.
 
-Só a ação editorial humana de publicar/voltar a publicar pode tornar `owner_hidden=False`. Publicação exige Offer ativa, família operacional, placement e affiliate URL válidos, atestação humana de protocolo válida e promoção afiliada verificada e vaga na montra. O protocolo fixo atesta Portugal + origem dentro de PL/CZ/FR/ES/DE sem exigir persistência do país individual.
+No fluxo legado, só a ação editorial humana de publicar/voltar a publicar pode tornar `owner_hidden=False`. Essa publicação exige Offer ativa, família operacional, placement e affiliate URL válidos, atestação humana de protocolo válida, promoção afiliada verificada e vaga na montra. A primeira ligação afiliada é obtida na publicação humana, não na aprovação. O protocolo fixo desse fluxo atesta Portugal + origem dentro de PL/CZ/FR/ES/DE sem exigir persistência do país individual.
 
 ## Cap20
 
-O cap de publicação de 20 aplica-se à **montra por família**, não ao histórico de Candidates ou approvals. A campanha semanal tem um guard independente: suspende nova entrada numa família com 20 Candidates PENDING. Não apaga Candidates existentes. Pode haver mais de 20 approvals; a 21.ª publicação é bloqueada se já existirem 20 na montra.
+Nas cinco montras manuais, o comando de publicação conta **todos os placements da categoria**, até ao limite de 20, e não apenas os produtos visíveis. O histórico de Candidates ou approvals não determina essa capacidade. A campanha semanal legada conserva um guard independente de 20 Candidates PENDING por família, sem apagar Candidates existentes; essa lógica não autoriza reativar a campanha nas montras manuais.
 
 ## Public eligibility e /go/
 
-Elegibilidade pública central exige `is_active=True`, `owner_hidden=False`, affiliate URL não vazia, `affiliate_promotion_status=ELIGIBLE`, `affiliate_promotion_verified_at` não nulo e `protocol_verified_at` não nulo/não futuro. Não existe expiração por idade: o passar do tempo não retira uma Offer elegível. A verificação do protocolo representa a atestação humana do protocolo fixo Portugal + origem dentro de PL/CZ/FR/ES/DE. `ship_from_country` e `ship_from_verified_at` permanecem como histórico opcional quando factual e conhecido, mas não são necessários para novas approvals. Storefront e `/go/` usam o mesmo gate; oferta inelegível não redireciona nem cria click válido.
+O gate partilhado de storefront e `/go/` exige `is_active=True`, `owner_hidden=False`, affiliate URL HTTPS e `protocol_verified_at` não nulo/não futuro. A fonte `ALIEXPRESS_OWNER` é admitida pela proveniência manual do URL; a fonte legada `ALIEXPRESS` exige adicionalmente `affiliate_promotion_status=ELIGIBLE` e `affiliate_promotion_verified_at` não nulo. Isto não transforma um link manual numa confirmação de comissão.
+
+Quando `PUBLIC_RECENT_PRICE_REQUIRED` está ativo, as ofertas `ALIEXPRESS` também exigem uma observação de preço EUR positivo das últimas 24 horas, sem usar evidência ES para a referência PT. A fonte manual conserva a exceção à antiguidade do preço.
+
+Nas ofertas manuais, o passar do tempo não remove a oferta apenas por o preço observado envelhecer; o preço mantém a sua data factual. A verificação do protocolo no fluxo legado representa a atestação humana Portugal + origem dentro de PL/CZ/FR/ES/DE. `ship_from_country` e `ship_from_verified_at` permanecem como histórico opcional quando factual e conhecido, sem inferência a partir de título, imagem ou proveniência do URL. Oferta inelegível não redireciona nem cria click válido.
 
 ## Revalidação
 
@@ -57,4 +77,4 @@ Candidates, Offers, Placements, Decisions, Observations, Clicks, Editorial Event
 
 Estas invariantes não podem ser alteradas por discovery, refactor ou conveniência técnica. Qualquer mudança futura de shipping, approval, publicação, cap20, lifecycle, learning isolation ou history preservation exige **ORDEM EXPLÍCITA DO OWNER + AUDITORIA DO SUPERVISOR + TESTES DE REGRESSÃO**. Na ausência dessa autorização, FAIL CLOSED.
 
-**PUBLIC LAUNCH: NO**, até ordem explícita posterior do Owner.
+**Registo histórico do fluxo legado:** `PUBLIC LAUNCH: NO` era a condição desta política, sujeita a ordem explícita posterior do Owner. O estado e as autorizações atuais de publicação constam de [PROJECT_STATE.md](../../PROJECT_STATE.md); este registo não manda repor a política de lançamento de uma fase anterior.

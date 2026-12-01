@@ -1,5 +1,16 @@
 # Lowcost Europa — Project State
 
+## Higienização global e referência de alinhamento — 01/12/2026
+
+Esta leitura consolida as cinco montras e prevalece sobre as contagens históricas abaixo. O [relatório de higienização](docs/operations/lowcost-hygiene-alignment-20261201.md) reúne a evidência e as condições do alinhamento final.
+
+- **Catálogo confirmado na VPS:** 90 produtos públicos distintos e 90 placements — Cavitação 20, Microdermoabrasão 20, Pressoterapia 17, HIFU / EMS 17 e Diodo Laser 16. Zero placements de ofertas ocultas/inativas e zero IDs AliExpress duplicados na montra. As 253 ofertas, incluindo o histórico, foram preservadas; esta higiene não altera ofertas, links, preços ou placements.
+- **Verificação pública:** [auditoria #46674795015](https://github.com/martaxi-boss/VPS/actions/runs/46674795015) confirmou as dez páginas PT/ES com os cartões e imagens esperados, e os 90 encaminhamentos HEAD com URL guardado exato e noindex. Homepages, robots e sitemaps responderam 200; isto não é uma nova prova de processamento ou indexação pelos motores.
+- **Limpeza real:** [execução #46676556502](https://github.com/martaxi-boss/VPS/actions/runs/46676556502) removeu 102 ficheiros de bytecode obsoletos (624 438 bytes) e 13 diretórios vazios. Cinco pastas de rollback, com 20 ficheiros e 360 531 bytes, foram movidas intactas para `private/ops/deploy-backups-archived-20261201`, com os 20 SHA256 conferidos. A árvore Git ficou completamente limpa, incluindo ficheiros não versionados; hashes do catálogo, ambiente privado, PID da aplicação e fonte permaneceram iguais.
+- **Serviços e recuperação:** aplicação, Nginx, PostgreSQL e SSH ativos; seis timers operacionais ativos e habilitados; descoberta semanal e manutenção legadas desativadas. A auditoria encontrou 16 dumps locais e validou checksum e leitura do arquivo mais recente, `lowcost-europa-20261201T144857Z.dump`. O marcador offsite registava sucesso às 03:45:35 UTC/Lisboa; não foi feito novo restauro remoto.
+- **Correções versionadas:** índice, arquitetura e constituição do catálogo passam a refletir as cinco montras manuais. O serviço de relatórios recebe apenas uma descrição coerente com o comando AliExpress existente, sem alterar a execução. A rotina de branches passa a arquivar o SHA exato numa tag antes de retirar branches já integradas, preservando PRs abertas, branches protegidas e trabalho sem prova de integração.
+- **Alinhamento:** a auditoria e a limpeza partiram de `458907a72ea528bfd3684cc76dcadd2854c419c8`, igual no GitHub e na VPS. O commit que contém esta atualização exige CI protegida e leitura posterior na VPS; o SHA final, a execução de alinhamento e os arquivos de branches são registados na PR desta intervenção. Não deduzir deployment apenas da existência deste texto.
+
 ## Diodo Laser / Remoção de tatuagens / Pigmentação — 16 produtos verificados em 01/12/2026
 
 Esta atualização prevalece sobre as contagens históricas abaixo apenas para a categoria 5, `diodo-laser-remocao-tatuagens-pigmentacao`.
