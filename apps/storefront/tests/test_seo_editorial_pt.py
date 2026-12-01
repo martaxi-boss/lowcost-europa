@@ -192,3 +192,28 @@ class PortugueseSeoGuideTests(TestCase):
         self.assertEqual(
             self.get_page("/sitemap.xml").content.count(b"<loc>"), 23
         )
+
+    def test_commercial_titles_describe_the_existing_assortment(self):
+        expected = {
+            "hydrodermoabrasao-aqua-facial-multifuncoes": (
+                ("Microdermoabrasão", "Aqua Facial"), ("hidrodermoabrasão", "preços observados"),
+            ),
+            "pressoterapia-vacuum-drenagem": (
+                ("Pressoterapia", "Tecar"), ("preços observados",),
+            ),
+            "hifu": (("HIFU e EMS",), ("preços observados", "Portugal")),
+            "diodo-laser-remocao-tatuagens-pigmentacao": (
+                ("Laser Díodo", "Remoção de Tatuagens"), ("pigmentos", "vendedor"),
+            ),
+        }
+        for slug, (title_terms, description_terms) in expected.items():
+            with self.subTest(slug=slug):
+                response = self.get_page(f"/pt/products/{slug}/")
+                self.assertEqual(response.status_code, 200)
+                for term in title_terms:
+                    self.assertIn(term, response.context["page_title"])
+                for term in description_terms:
+                    self.assertIn(term, response.context["meta_description"])
+                self.assertEqual(response.context["canonical_url"], f"{BASE}/pt/products/{slug}/")
+                self.assertContains(response, 'hreflang="es-ES"')
+        self.assertEqual(self.get_page("/sitemap.xml").content.count(b"<loc>"), 23)
