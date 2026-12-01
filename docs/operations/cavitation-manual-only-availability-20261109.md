@@ -4,6 +4,94 @@ Revisão de 01/12/2026. As publicações abaixo têm prova própria na VPS e no 
 As secções de procedimento descrevem o código e os units versionados;
 não substituem a verificação dos serviços efetivamente carregados na VPS.
 
+## Categoria 5 — doze produtos acrescentados em 01/12/2026
+
+A [execução VPS #46671680779](https://github.com/martaxi-boss/VPS/actions/runs/46671680779)
+acrescentou os 12 links do proprietário às 14:50:59 UTC/Lisboa. A categoria
+`diodo-laser-remocao-tatuagens-pigmentacao`, apresentada como
+**Diodo Laser / Remoção de tatuagens / Pigmentação**, passou de quatro para
+**16 produtos públicos distintos**, com quatro lugares livres até ao limite
+de 20 placements.
+
+| Oferta | ID AliExpress | Link original do proprietário | Preço observado EUR |
+| --- | --- | --- | --- |
+| 305 | 1005013230986707 | https://s.click.aliexpress.com/e/_c35q4YKv | 581,79 |
+| 306 | 1005012911316097 | https://s.click.aliexpress.com/e/_c3jnP5YD | 626,55 |
+| 307 | 1005013053357886 | https://s.click.aliexpress.com/e/_c4SXbWln | 805,56 |
+| 308 | 1005012233654490 | https://s.click.aliexpress.com/e/_c4Dz6i5B | 3061,13 |
+| 309 | 1005013045986830 | https://s.click.aliexpress.com/e/_c3O0jOhJ | 696,63 |
+| 310 | 1005013054903428 | https://s.click.aliexpress.com/e/_c4VES5Gt | 626,55 |
+| 311 | 1005010457579088 | https://s.click.aliexpress.com/e/_c3MOR9zj | 859,26 |
+| 312 | 1005013035844517 | https://s.click.aliexpress.com/e/_c3g4Si9J | 626,55 |
+| 313 | 1005013381833900 | https://s.click.aliexpress.com/e/_c4L0TiWp | 572,88 |
+| 314 | 1005012226107953 | https://s.click.aliexpress.com/e/_c3BLXNxP | 847,18 |
+| 315 | 1005012703161841 | https://s.click.aliexpress.com/e/_c2uX0i0z | 644,45 |
+| 316 | 1005012874839294 | https://s.click.aliexpress.com/e/_c3q7ASVr | 375,93 |
+
+Os 12 links foram guardados literalmente. Identidade, título, fotografia
+e preço foram obtidos pela integração AliExpress existente para PT/EUR.
+São observações da execução, não uma garantia de preço final no vendedor,
+stock ou prazo de entrega. A deduplicação utiliza o ID AliExpress.
+
+### Preflight, tentativa revertida e repetição
+
+O [preflight #46669749500](https://github.com/martaxi-boss/VPS/actions/runs/46669749500)
+encontrou cinco placements, quatro públicos e um associado à oferta 236
+já oculta pelo proprietário. Os 12 IDs não tinham qualquer oferta existente.
+As consultas dos produtos 1005012911316097 e 1005013045986830 devolveram
+`ApiCallLimit`, indicando uma pausa de um segundo. A
+[validação isolada #46670155981](https://github.com/martaxi-boss/VPS/actions/runs/46670155981)
+confirmou identidade, título, imagem e preço dos dois antes da publicação.
+
+A [primeira tentativa #46670533991](https://github.com/martaxi-boss/VPS/actions/runs/46670533991)
+falhou no quinto produto, 1005013045986830, com `CommandError` causado por
+`AliExpressAPIError`. O código específico desse erro não foi registado;
+não é possível identificá-lo como `ApiCallLimit` com a evidência disponível.
+A transação inteira foi revertida. Os quatro comandos anteriores tinham
+sido executados dentro da mesma transação e não constituíam publicações
+persistidas. O [diagnóstico de leitura #46671056061](https://github.com/martaxi-boss/VPS/actions/runs/46671056061)
+confirmou os cinco placements originais, nenhuma das 12 ofertas novas
+persistida, a oferta oculta preservada e identidade, título, imagem e preço
+válidos do quinto produto.
+
+A nova execução manteve uma transação única para a limpeza e as 12 adições,
+com cinco segundos entre comandos e o cliente AliExpress existente.
+O workflow permitiu uma única repetição por produto apenas para o código
+`ApiCallLimit` com prazo explícito dentro dos limites da configuração.
+Ocorreram exatamente duas pausas, nos produtos 1005013230986707 e
+1005013035844517: a API indicou um segundo e foram aguardados 10 segundos
+antes da única repetição de cada um. A segunda tentativa de cada produto
+passou. A repetição adicional do workflow não abrangia erros de autenticação,
+HTTP 429 tipado, estado de execução ou erros genéricos. Estes limites
+temporários não foram usados como prova de indisponibilidade.
+
+### Higienização e verificação
+
+A transação removeu apenas o placement 185. A oferta 236 e o respetivo
+histórico continuam guardados. Os quatro placements públicos anteriores,
+as cinco ofertas anteriores e os placements das restantes categorias foram
+preservados. Cavitação e Microdermoabrasão conservam 20 placements cada;
+Pressoterapia e HIFU / EMS, 17 placements cada.
+
+A execução final confirmou backup novo validado por checksum, 16 cartões
+nas páginas base/PT/ES, 12 imagens e preços novos no HTML, 16 encaminhamentos
+`HEAD` 302 com `Location` exato e `noindex`, a oferta oculta com 404 e zero
+aumento dos cliques das novas ofertas durante os testes.
+
+O Chrome desktop confirmou os 16 cartões e todas as 16 fotografias
+carregadas na [página PT da categoria](https://www.lowcost-europa.eu/pt/products/diodo-laser-remocao-tatuagens-pigmentacao/),
+depois de percorrer as imagens com carregamento diferido. As dimensões
+das 12 novas, pela ordem da tabela, foram 1254×1254, 2048×2048, 1254×1254,
+2000×2000, 800×800, 2000×2000, 2000×2000, 2000×2000, 1000×1000,
+2000×2000, 2000×2000 e 750×750. A verificação visual não efetuou cliques
+afiliados.
+
+O código executado foi `b787b52e13293b97d8775b25300798cda01f85fc`,
+igual ao GitHub no preflight. Fonte versionada limpa, ambiente privado e
+serviço preservados. Esta atualização é documental; o alinhamento do seu
+commit final exige leitura própria na VPS. A execução utilizou GitHub
+Actions e a ligação SSH existente, sem nova certificação Ferrari.
+
 ## Categoria 4 — sete produtos acrescentados em 01/12/2026
 
 A [execução VPS #46664605236](https://github.com/martaxi-boss/VPS/actions/runs/46664605236)
