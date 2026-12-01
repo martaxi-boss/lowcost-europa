@@ -1,10 +1,61 @@
 # Montras manuais — publicação e proteção de indisponibilidade
 
-Revisão de 01/12/2026. A publicação abaixo tem prova própria na VPS e no site.
+Revisão de 01/12/2026. As publicações abaixo têm prova própria na VPS e no site.
 As secções de procedimento descrevem o código e os units versionados;
 não substituem a verificação dos serviços efetivamente carregados na VPS.
 
-## Publicação verificada em 01/12/2026
+## Categoria 2 — publicação verificada em 01/12/2026
+
+A [execução VPS #46652536120](https://github.com/martaxi-boss/VPS/actions/runs/46652536120)
+acrescentou os oito links seguintes numa transação única, às 13:05 UTC/Lisboa,
+à categoria `hydrodermoabrasao-aqua-facial-multifuncoes`. Os dados foram
+obtidos pela integração AliExpress existente para PT/EUR.
+
+| Oferta | ID AliExpress | Link original do proprietário | Preço observado EUR |
+| --- | --- | --- | --- |
+| 277 | 1005013055782696 | https://s.click.aliexpress.com/e/_c4CDN8RT | 1112,74 |
+| 278 | 1005011608553390 | https://s.click.aliexpress.com/e/_c3HV8OvX | 521,39 |
+| 279 | 1005013392474041 | https://s.click.aliexpress.com/e/_c2RGHzLB | 644,45 |
+| 280 | 1005013505296224 | https://s.click.aliexpress.com/e/_c38pmrYh | 145,60 |
+| 281 | 1005013230818515 | https://s.click.aliexpress.com/e/_c4XmOTFJ | 1057,24 |
+| 282 | 1005008833932595 | https://s.click.aliexpress.com/e/_c4rSwngh | 353,39 |
+| 283 | 1005013492311233 | https://s.click.aliexpress.com/e/_c3AbyCap | 301,91 |
+| 284 | 1005013599388443 | https://s.click.aliexpress.com/e/_c4EvksZR | 266,05 |
+
+São observações dessa execução, não preços finais garantidos. O
+[preflight #46651450879](https://github.com/martaxi-boss/VPS/actions/runs/46651450879)
+identificou oito produtos novos e distintos, 16 vínculos na categoria e oito
+produtos públicos. Foram removidos apenas os vínculos 164, 167, 168, 170,
+192, 193, 194 e 197, correspondentes às ofertas já ocultas 215, 218, 219,
+221, 243, 244, 245 e 248. As ofertas e os respetivos históricos foram
+preservados. Os oito produtos públicos anteriores e os vínculos das outras
+quatro categorias ficaram inalterados. Resultado: **16 vínculos / 16 produtos
+públicos distintos**, com quatro lugares livres até ao limite de 20.
+
+A [primeira tentativa #46651823650](https://github.com/martaxi-boss/VPS/actions/runs/46651823650)
+falhou com `CommandError` no quarto produto e reverteu a transação inteira.
+Os três comandos anteriores tinham sido executados dentro da mesma transação;
+não constituíam publicações persistidas. O
+[diagnóstico de leitura #46652428225](https://github.com/martaxi-boss/VPS/actions/runs/46652428225)
+confirmou o estado original, nenhuma das oito ofertas novas persistida e
+resolução/ID/título/imagem/preço válidos do quarto produto. A repetição completa
+passou. A mensagem inicial não permite determinar a causa específica da
+falha; não foi usada como prova de indisponibilidade.
+
+O run final confirma backup novo com checksum, páginas base/PT/ES com 16
+cartões, oito imagens e preços no HTML, 16 redirecionamentos `HEAD` exatos,
+oito ofertas ocultas com 404 e zero aumento dos cliques dos novos produtos
+durante os testes. A inspeção no navegador confirmou as 16 fotografias
+carregadas. As dimensões das oito novas, pela ordem da tabela, foram:
+2000×2000, 2048×2048, 2000×2000, 1000×1000, 800×800, 1000×1000,
+1000×1000 e 1000×1000.
+
+O código executado foi `8119bcc7228eaa9aa2bd0ff0b6a59a603378b3a1`,
+igual ao GitHub no preflight. Fonte versionada limpa, ambiente privado e
+serviço preservados. Esta atualização é documental; o alinhamento do seu
+commit final exige leitura própria na VPS.
+
+## Categoria 1 — publicação verificada em 01/12/2026
 
 A [execução VPS #46648869227](https://github.com/martaxi-boss/VPS/actions/runs/46648869227)
 acrescentou os quatro links seguintes numa transação única, às 12:43 UTC/Lisboa.
