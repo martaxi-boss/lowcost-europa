@@ -1,5 +1,18 @@
 # Lowcost Europa — Project State
 
+## Diodo Laser / Remoção de tatuagens / Pigmentação — 16 produtos verificados em 01/12/2026
+
+Esta atualização prevalece sobre as contagens históricas abaixo apenas para a categoria 5, `diodo-laser-remocao-tatuagens-pigmentacao`.
+
+- **Montra atual:** os 12 links do proprietário identificaram 12 produtos novos, distintos pelos IDs AliExpress. Os quatro produtos públicos anteriores foram preservados e as ofertas 305–316 acrescentadas, totalizando **16 produtos públicos distintos** e quatro lugares livres até ao limite de 20 placements. Os 12 URLs foram guardados literalmente, sem regeneração ou substituição de links anteriores.
+- **Higienização:** removido apenas o placement 185, associado à oferta 236 já oculta pelo proprietário. A oferta e o respetivo histórico permanecem guardados. Os quatro placements públicos anteriores, as cinco ofertas anteriores e os placements das restantes categorias ficaram inalterados; Cavitação e Microdermoabrasão conservam 20 placements cada; Pressoterapia e HIFU / EMS, 17 placements cada.
+- **Tentativa revertida:** a [primeira publicação #46670533991](https://github.com/martaxi-boss/VPS/actions/runs/46670533991) falhou no quinto produto, 1005013045986830, com `CommandError` causado por `AliExpressAPIError`. O código específico do erro não foi registado. A transação inteira foi revertida; os quatro comandos anteriores não constituíram publicações persistidas. O [diagnóstico de leitura #46671056061](https://github.com/martaxi-boss/VPS/actions/runs/46671056061) confirmou os cinco placements originais, nenhuma das 12 ofertas novas persistida, a oferta oculta preservada e dados válidos do quinto produto.
+- **Prova real:** a [nova publicação atómica VPS #46671680779](https://github.com/martaxi-boss/VPS/actions/runs/46671680779) passou às 14:50:59 UTC/Lisboa, com backup novo validado por checksum, 16 cartões nas páginas base/PT/ES, 12 imagens e preços reais PT/EUR no HTML, 16 encaminhamentos HEAD 302 com URL exato e noindex, a oferta oculta com 404 e zero aumento dos cliques dos novos produtos durante os testes.
+- **Verificação visual:** os 16 cartões e as 16 fotografias carregadas foram confirmados em Chrome desktop, percorrendo a página para carregar as imagens diferidas. As dimensões das 12 novas, pela ordem das ofertas 305–316, foram 1254×1254, 2048×2048, 1254×1254, 2000×2000, 800×800, 2000×2000, 2000×2000, 2000×2000, 1000×1000, 2000×2000, 2000×2000 e 750×750. Não foram efetuados cliques afiliados nesta verificação.
+- **Limites temporários da API:** na execução bem-sucedida ocorreram duas pausas por `ApiCallLimit`, nos produtos 1005013230986707 e 1005013035844517. A API indicou um segundo e a operação aguardou 10 segundos antes de uma única repetição de cada produto, respeitando os limites da configuração existente. Estes erros não foram tratados como indisponibilidade nem usados para atribuir uma causa específica à primeira tentativa.
+- **Aplicação:** a operação usou o código `b787b52e13293b97d8775b25300798cda01f85fc`, igual no GitHub e na VPS no preflight. Fonte versionada limpa, ambiente privado e serviço preservados. Esta atualização do estado e do procedimento é apenas documental, sem alterações de código, dependências ou migrações; o alinhamento do commit final exige leitura própria na VPS.
+- **Referência operacional atual:** [montras manuais, publicação, higiene e indisponibilidade](docs/operations/cavitation-manual-only-availability-20261109.md).
+
 ## HIFU / EMS — 17 produtos verificados em 01/12/2026
 
 Esta atualização prevalece sobre as contagens históricas abaixo apenas para a categoria 4, `hifu`, apresentada como **HIFU / EMS**.
