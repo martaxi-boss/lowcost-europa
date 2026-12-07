@@ -3,7 +3,10 @@ from decimal import Decimal
 from django.test import TransactionTestCase
 
 from apps.catalog.models import Offer, OfferObservation, ProductFamily
-from apps.catalog.services.existing_offer_refresh import observe_existing_offer_detail
+from apps.catalog.services.existing_offer_refresh import (
+    observe_existing_offer_detail,
+    observe_existing_offer_detail_batch,
+)
 from apps.integrations.aliexpress.exceptions import AliExpressAPIError, AliExpressResponseError
 from apps.integrations.aliexpress.types import AliExpressProduct
 
@@ -24,6 +27,12 @@ class FakeDetailClient:
     def generate_affiliate_link(self, source_url):
         self.link_calls.append(source_url)
         raise AssertionError("affiliate link generation must not be called")
+
+    def get_product_details(self, product_ids, country, currency):
+        self.detail_calls.append((list(product_ids), country, currency))
+        if self.error:
+            raise self.error
+        return list(self.product or [])
 
 
 def detail_product(product_id="100", **overrides):
@@ -98,4 +107,34 @@ class ExistingOfferDetailRefreshTests(TransactionTestCase):
         before = OfferObservation.objects.filter(offer=self.offer).count()
         with self.assertRaises(AliExpressResponseError):
             observe_existing_offer_detail(self.offer.pk, client=client)
+        self.assertEqual(OfferObservation.objects.filter(offer=self.offer).count(), before)
+
+    def test_batch_records_only_valid_pt_eur_prices_and_preserves_offer_fields(self):
+        second = Offer.objects.create(
+            source=Offer.Source.ALIEXPRESS_OWNER,
+            external_product_id="200",
+            product_family=self.family,
+            title="Second stored title",
+            affiliate_url="https://stored.example/second",
+        )
+        client = FakeDetailClient(product=[
+            detail_product("100", price=Decimal("101.10"), currency="EUR"),
+            detail_product("200", price=Decimal("50.00"), currency="USD"),
+        ])
+        before = OfferObservation.objects.count()
+        result = observe_existing_offer_detail_batch([self.offer.pk, second.pk], client=client)
+        self.assertEqual(result.observed_offers, 1)
+        self.assertEqual(result.invalid_products, ("200",))
+        self.assertEqual(OfferObservation.objects.count(), before + 1)
+        self.offer.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual(self.offer.affiliate_url, "https://stored.example/affiliate")
+        self.assertEqual(second.affiliate_url, "https://stored.example/second")
+
+    def test_batch_missing_product_is_not_marked_unavailable(self):
+        client = FakeDetailClient(product=[])
+        before = OfferObservation.objects.filter(offer=self.offer).count()
+        result = observe_existing_offer_detail_batch([self.offer.pk], client=client)
+        self.assertEqual(result.missing_products, ("100",))
+        self.assertEqual(result.observed_offers, 0)
         self.assertEqual(OfferObservation.objects.filter(offer=self.offer).count(), before)

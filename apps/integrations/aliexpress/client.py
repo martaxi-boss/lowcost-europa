@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 SUPPORTED_DELIVERY_DAYS = frozenset({3, 5, 7, 10})
 MAX_SEARCH_PAGE_SIZE = 25
+MAX_DETAIL_BATCH_SIZE = 10
 DEFAULT_LOCK_PATH = "/run/lowcost-europa/aliexpress.lock"
 DEFAULT_CADENCE_PATH = "/run/lowcost-europa/aliexpress.last-start"
 
@@ -455,26 +456,70 @@ class AliExpressClient:
             delivery_days,
         ).products
 
-    def get_product_detail(self, product_id: str, country: str = "PT", currency: str = "EUR"):
+    def get_product_details(
+        self,
+        product_ids,
+        country: str = "PT",
+        currency: str = "EUR",
+        target_language: str = "PT",
+    ):
+        normalized_ids = []
+        for raw_id in product_ids:
+            product_id = str(raw_id).strip()
+            if not product_id or "," in product_id:
+                raise ValueError("product_ids must contain non-empty individual identifiers")
+            if product_id not in normalized_ids:
+                normalized_ids.append(product_id)
+        if not normalized_ids:
+            raise ValueError("product_ids must not be empty")
+        if len(normalized_ids) > MAX_DETAIL_BATCH_SIZE:
+            raise ValueError(
+                f"product_ids must contain at most {MAX_DETAIL_BATCH_SIZE} unique identifiers"
+            )
+
         result = self._result(
             self._call(
                 self.DETAIL_METHOD,
                 {
-                    "product_ids": product_id,
+                    "product_ids": ",".join(normalized_ids),
                     # Unlike affiliate search (ship_to_country), the official
                     # affiliate product-detail endpoint calls this field country.
                     "country": country,
                     "target_currency": currency,
+                    "target_language": target_language,
                     "tracking_id": self.config.tracking_id,
                 },
             ),
             self.DETAIL_METHOD,
         )
-        products = result.get("products", {}).get("product", []) if isinstance(result, dict) else []
-        item = products[0] if products else result
-        if not isinstance(item, dict):
+        if not isinstance(result, dict):
             raise AliExpressResponseError("Unexpected product detail response")
-        return normalize_product(item, country)
+        raw_products = result.get("products", {}).get("product", [])
+        if not raw_products and len(normalized_ids) == 1 and result.get("product_id"):
+            raw_products = [result]
+        if not isinstance(raw_products, list):
+            raise AliExpressResponseError("Unexpected product detail list")
+
+        requested = set(normalized_ids)
+        seen = set()
+        products = []
+        for item in raw_products:
+            if not isinstance(item, dict):
+                raise AliExpressResponseError("Unexpected product detail item")
+            product = normalize_product(item, country)
+            if product.product_id not in requested:
+                raise AliExpressResponseError("Product detail returned an unrequested identifier")
+            if product.product_id in seen:
+                raise AliExpressResponseError("Product detail returned a duplicate identifier")
+            seen.add(product.product_id)
+            products.append(product)
+        return products
+
+    def get_product_detail(self, product_id: str, country: str = "PT", currency: str = "EUR"):
+        products = self.get_product_details([product_id], country, currency)
+        if not products:
+            raise AliExpressResponseError("No matching product detail returned")
+        return products[0]
 
     def generate_affiliate_link(self, source_url: str):
         result = self._result(
