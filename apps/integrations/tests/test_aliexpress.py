@@ -133,9 +133,56 @@ class ClientTests(SimpleTestCase):
                 "product_ids": "42",
                 "country": "PT",
                 "target_currency": "EUR",
+                "target_language": "PT",
                 "tracking_id": "lowcost_europa",
             },
         )
+
+    def test_product_detail_batch_uses_one_call_and_preserves_requested_identity(self):
+        client = AliExpressClient(self.config, opener=lambda *_a, **_k: None, **self.runtime_paths)
+        payload = {
+            "aliexpress_affiliate_productdetail_get_response": {
+                "resp_result": {"result": {"products": {"product": [
+                    {
+                        "product_id": "42",
+                        "target_sale_price": "10",
+                        "target_sale_price_currency": "EUR",
+                    },
+                    {
+                        "product_id": "84",
+                        "target_sale_price": "20",
+                        "target_sale_price_currency": "EUR",
+                    },
+                ]}}}
+            }
+        }
+        with patch.object(client, "_call", return_value=payload) as call:
+            products = client.get_product_details(["42", "84"], "PT", "EUR")
+        self.assertEqual([product.product_id for product in products], ["42", "84"])
+        call.assert_called_once_with(
+            client.DETAIL_METHOD,
+            {
+                "product_ids": "42,84",
+                "country": "PT",
+                "target_currency": "EUR",
+                "target_language": "PT",
+                "tracking_id": "lowcost_europa",
+            },
+        )
+
+    def test_product_detail_batch_rejects_unrequested_or_duplicate_identity(self):
+        client = AliExpressClient(self.config, opener=lambda *_a, **_k: None, **self.runtime_paths)
+        for returned_ids in (["999"], ["42", "42"]):
+            payload = {
+                "aliexpress_affiliate_productdetail_get_response": {
+                    "resp_result": {"result": {"products": {"product": [
+                        {"product_id": product_id} for product_id in returned_ids
+                    ]}}}
+                }
+            }
+            with patch.object(client, "_call", return_value=payload):
+                with self.assertRaises(AliExpressResponseError):
+                    client.get_product_details(["42", "84"], "PT", "EUR")
 
     def test_generate_affiliate_link_uses_tracking_id_from_config(self):
         config = AliExpressConfig(

@@ -35,6 +35,16 @@ official affiliate methods. `aliexpress.affiliate.product.query` accepts
 the target currency. See the provider's product-query API 45803 and
 product-detail API 48595.
 
+The product-detail endpoint accepts comma-separated `product_ids`. Existing
+storefront prices are therefore maintained in conservative batches of five
+products (hard limit: ten), while preserving the global lock, request cadence,
+bounded retries and consecutive-429 circuit breaker. Every returned row is
+matched to an existing product ID and must contain a positive EUR price for PT
+before a new observation is recorded. Missing, malformed or mismatched rows do
+not overwrite the last known good observation and are not interpreted as
+product unavailability. Manual affiliate URLs, titles, images, categories and
+editorial state are never changed by this operation.
+
 Neither endpoint provides an authoritative `ship_from_country` selection
 parameter. The fixed permitted origin countries **PL, CZ, FR, ES, DE** remain
 a separate, manual Owner protocol attestation, not an inferred property of

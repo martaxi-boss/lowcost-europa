@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from decimal import Decimal
 
 from django.db import transaction
 from django.utils import timezone
@@ -30,6 +31,94 @@ class ExistingOfferLogisticsObservationResult:
 
     EXACT_PRODUCT_NOT_FOUND = "EXACT_PRODUCT_NOT_FOUND"
     OBSERVED = "OBSERVED"
+
+
+@dataclass(frozen=True)
+class ExistingOfferBatchObservationResult:
+    requested_offers: int
+    requested_products: int
+    observed_offers: int
+    missing_products: tuple[str, ...]
+    invalid_products: tuple[str, ...]
+
+
+def observe_existing_offer_detail_batch(
+    offer_ids,
+    *,
+    country: str = "PT",
+    currency: str = "EUR",
+    client: AliExpressClient | None = None,
+) -> ExistingOfferBatchObservationResult:
+    """Refresh existing offers only; never edits their editorial or affiliate fields."""
+
+    normalized_offer_ids = list(dict.fromkeys(int(value) for value in offer_ids))
+    if not normalized_offer_ids:
+        raise ValueError("offer_ids must not be empty")
+    offers = list(Offer.objects.filter(pk__in=normalized_offer_ids).order_by("pk"))
+    if len(offers) != len(normalized_offer_ids):
+        raise AliExpressResponseError("one or more existing Offers were not found")
+
+    product_ids = list(dict.fromkeys(offer.external_product_id for offer in offers))
+    client = client or AliExpressClient()
+    products = client.get_product_details(product_ids, country, currency)
+    by_id = {product.product_id: product for product in products}
+    missing = tuple(product_id for product_id in product_ids if product_id not in by_id)
+    invalid = []
+    valid = {}
+    for product_id, product in by_id.items():
+        if (
+            product.destination_country != country
+            or (product.currency or "").upper() != currency.upper()
+            or product.price is None
+            or product.price <= Decimal("0")
+        ):
+            invalid.append(product_id)
+            continue
+        valid[product_id] = product
+
+    observed_at = timezone.now()
+    observations = []
+    with transaction.atomic():
+        current_offers = {
+            offer.pk: offer
+            for offer in Offer.objects.select_for_update().filter(pk__in=normalized_offer_ids)
+        }
+        for original in offers:
+            current = current_offers.get(original.pk)
+            if current is None or current.external_product_id != original.external_product_id:
+                raise AliExpressResponseError(
+                    "existing Offer identity changed during batch refresh"
+                )
+            product = valid.get(original.external_product_id)
+            if product is None:
+                continue
+            observations.append(
+                OfferObservation(
+                    offer=current,
+                    observed_at=observed_at,
+                    destination_country=product.destination_country,
+                    price=product.price,
+                    original_price=product.original_price,
+                    currency=product.currency,
+                    evaluation_rate_percent=product.evaluation_rate_percent,
+                    sales_count=product.sales_count,
+                    commission_rate=product.commission_rate,
+                    search_ship_to_days_raw=None,
+                    search_delivery_days=None,
+                    ship_to_days_raw=product.ship_to_days_raw,
+                    delivery_days=product.delivery_days,
+                    availability=OfferObservation.Availability.UNKNOWN,
+                )
+            )
+        OfferObservation.objects.bulk_create(observations)
+
+    return ExistingOfferBatchObservationResult(
+        requested_offers=len(offers),
+        requested_products=len(product_ids),
+        observed_offers=len(observations),
+        missing_products=missing,
+        invalid_products=tuple(invalid),
+    )
 
 
 def observe_existing_offer_detail(
