@@ -711,7 +711,7 @@ class InstitutionalTransparencyTests(TestCase):
             home, '<meta property="og:url" content="https://testserver/">', html=True
         )
         self.assertContains(robots, "Allow: /")
-        self.assertContains(robots, "Sitemap: https://testserver/sitemap.xml")
+        self.assertContains(robots, "Sitemap: https://testserver/sitemap-search.xml")
         self.assertNotIn("Disallow: /", robots.content.decode().splitlines())
         self.assertContains(robots, "Disallow: /painel/")
         self.assertContains(robots, "Disallow: /admin/")
