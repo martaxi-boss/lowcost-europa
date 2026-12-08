@@ -774,8 +774,8 @@ class InstitutionalTransparencyTests(TestCase):
         response = self.client.get(reverse("storefront:sitemap"))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/xml; charset=utf-8")
-        self.assertFalse(response.content.startswith(b"\\xef\\xbb\\xbf"))
-        self.assertTrue(response.content.endswith(b"</urlset>\\n"))
+        self.assertFalse(response.content.startswith(b"\xef\xbb\xbf"))
+        self.assertTrue(response.content.endswith(b"</urlset>\n"))
         root = ElementTree.fromstring(response.content)
         self.assertEqual(
             root.tag,
