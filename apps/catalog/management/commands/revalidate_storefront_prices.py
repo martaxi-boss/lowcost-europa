@@ -11,7 +11,11 @@ from apps.integrations.aliexpress.client import (
     AliExpressClient,
     format_execution_metrics,
 )
-from apps.integrations.aliexpress.exceptions import AliExpressError, AliExpressRateLimitError
+from apps.integrations.aliexpress.exceptions import (
+    AliExpressAPIError,
+    AliExpressError,
+    AliExpressRateLimitError,
+)
 
 
 class Command(BaseCommand):
@@ -95,6 +99,19 @@ class Command(BaseCommand):
             raise CommandError(
                 "AliExpress rate-limit abort; prior valid batches remain recorded"
             ) from exc
+        except AliExpressAPIError as exc:
+            self.stdout.write("\n".join(format_execution_metrics(client.execution_metrics)))
+            safe_code = "".join(
+                character
+                for character in exc.code
+                if character.isalnum() or character in "._-"
+            )
+            safe_sub_code = "".join(
+                character for character in exc.sub_code if character.isalnum() or character in "._-"
+            )
+            self.stdout.write(f"API_ERROR_CODE={safe_code or 'UNSPECIFIED'}")
+            self.stdout.write(f"API_ERROR_SUB_CODE={safe_sub_code or 'UNSPECIFIED'}")
+            raise CommandError("AliExpressAPIError") from None
         except AliExpressError as exc:
             self.stdout.write("\n".join(format_execution_metrics(client.execution_metrics)))
             raise CommandError(type(exc).__name__) from None

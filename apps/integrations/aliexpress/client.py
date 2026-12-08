@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import random
+import re
 import stat
 import time
 from dataclasses import dataclass
@@ -57,6 +58,7 @@ class AliExpressCallMetrics:
     successful: int = 0
     retries: int = 0
     http_429: int = 0
+    api_rate_limits: int = 0
     http_5xx: int = 0
     transport_failures: int = 0
     rate_limit_abort: bool = False
@@ -70,6 +72,7 @@ def format_execution_metrics(metrics: AliExpressCallMetrics) -> list[str]:
         f"HTTP attempts: {metrics.attempts}",
         f"Retries: {metrics.retries}",
         f"429 responses: {metrics.http_429}",
+        f"API rate-limit responses: {metrics.api_rate_limits}",
         f"5xx responses: {metrics.http_5xx}",
         f"Transport failures: {metrics.transport_failures}",
         f"Rate-limit abort: {'YES' if metrics.rate_limit_abort else 'NO'}",
@@ -158,6 +161,7 @@ class AliExpressClient:
         total.successful += metrics.successful
         total.retries += metrics.retries
         total.http_429 += metrics.http_429
+        total.api_rate_limits += metrics.api_rate_limits
         total.http_5xx += metrics.http_5xx
         total.transport_failures += metrics.transport_failures
         total.rate_limit_abort = total.rate_limit_abort or metrics.rate_limit_abort
@@ -243,6 +247,12 @@ class AliExpressClient:
             self._sleeper(delay)
         return delay
 
+    def _api_rate_limit_seconds(self, exc: AliExpressAPIError) -> float | None:
+        match = re.search(r"ban will last\s+([0-9]+)\s+seconds?", str(exc), re.IGNORECASE)
+        if not match:
+            return None
+        return min(float(match.group(1)) + 1.0, self.config.max_retry_after_seconds)
+
     def _call(self, method: str, business_params: dict[str, object] | None = None) -> dict:
         metrics = AliExpressCallMetrics(logical_operations=1)
         self.last_call_metrics = metrics
@@ -278,6 +288,33 @@ class AliExpressClient:
                             metrics.lock_wait_ms,
                         )
                         return result
+                    except AliExpressAPIError as exc:
+                        if not exc.is_rate_limit:
+                            raise
+                        metrics.api_rate_limits += 1
+                        consecutive_429 += 1
+                        if (
+                            consecutive_429 >= self.config.max_consecutive_429
+                            or attempt >= attempts
+                        ):
+                            metrics.rate_limit_abort = True
+                            raise AliExpressRateLimitError(
+                                "AliExpress API rate limit reached"
+                            ) from exc
+                        retry_after = self._api_rate_limit_seconds(exc)
+                        delay = self._sleep_before_retry(attempt, retry_after)
+                        metrics.retries += 1
+                        logger.warning(
+                            (
+                                "AliExpress operation=%s retry=%d api_rate_limited=yes "
+                                "retry_after_seconds=%s backoff_seconds=%.3f"
+                            ),
+                            method,
+                            attempt,
+                            f"{retry_after:.3f}" if retry_after is not None else "none",
+                            delay,
+                        )
+                        continue
                     except error.HTTPError as exc:
                         status = exc.code
                         if status == 429:
@@ -364,7 +401,11 @@ class AliExpressClient:
                 or "signature" in sub_code.lower()
             ):
                 raise AliExpressAuthenticationError(f"AliExpress authentication error: {message}")
-            raise AliExpressAPIError(f"AliExpress API error {code}: {message}")
+            raise AliExpressAPIError(
+                f"AliExpress API error {code}: {message}",
+                code=code,
+                sub_code=sub_code,
+            )
         return payload
 
     @staticmethod

@@ -125,6 +125,11 @@ Operational defaults:
 
 HTTP 429 honors valid Retry-After seconds or HTTP-date values, capped at the configured maximum. Without valid Retry-After, exponential backoff plus bounded jitter is used.
 Three consecutive 429 responses by default trigger `AliExpressRateLimitError`, a rate-limit circuit-breaker abort rather than a persistent cooldown.
+The provider can also return its official `ApiCallLimit` signal inside a HTTP
+200 API error payload. It follows the same bounded retry and circuit-breaker
+policy; a documented `this ban will last N seconds` delay is honored up to the
+configured maximum. Other API errors still fail fast and are never disguised
+as product unavailability.
 Multi-product discovery and cohort observation explicitly propagate this exception so the entire batch stops; they do not continue to the next product.
 
 `observe_existing_offer_detail()` provides an exact-ID, detail-only refresh for an already persisted Offer. It never generates an affiliate link or mutates Offer identity/family/primary/active/title/image/product URL/affiliate URL, and creates one OfferObservation only after a valid response.

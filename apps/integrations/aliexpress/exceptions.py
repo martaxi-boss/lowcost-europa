@@ -23,7 +23,16 @@ class AliExpressRateLimitError(AliExpressTransportError):
 
 
 class AliExpressAPIError(AliExpressError):
-    pass
+    def __init__(self, message, *, code=None, sub_code=None):
+        super().__init__(message)
+        self.code = str(code or "")
+        self.sub_code = str(sub_code or "")
+
+    @property
+    def is_rate_limit(self):
+        identifiers = " ".join((self.code, self.sub_code)).lower()
+        compact = "".join(character for character in identifiers if character.isalnum())
+        return "apicalllimit" in compact
 
 
 class AliExpressResponseError(AliExpressError):

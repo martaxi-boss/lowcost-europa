@@ -181,6 +181,39 @@ class SafetyClientTests(SimpleTestCase):
         self.assertEqual(c.last_call_metrics.attempts, 3)
         self.assertTrue(c.last_call_metrics.rate_limit_abort)
 
+    def test_api_call_limit_payload_honors_ban_seconds_then_retries(self):
+        sleeps = []
+        calls = 0
+
+        def opener(*_a, **_k):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return FakeResponse(
+                    '{"error_response":{"code":"ApiCallLimit",'
+                    '"msg":"this ban will last 7 seconds"}}'
+                )
+            return FakeResponse()
+
+        client = self.make_client(opener, sleeper=sleeps.append)
+        client._call("demo.method")
+        self.assertEqual(calls, 2)
+        self.assertEqual(sleeps, [8.0])
+        self.assertEqual(client.last_call_metrics.api_rate_limits, 1)
+        self.assertEqual(client.last_call_metrics.retries, 1)
+
+    def test_repeated_api_call_limit_uses_same_circuit_breaker(self):
+        payload = FakeResponse(
+            '{"error_response":{"code":"ApiCallLimit",'
+            '"msg":"provider quota reached"}}'
+        )
+        client = self.make_client(lambda *_a, **_k: payload, max_retries=5)
+        with self.assertRaises(AliExpressRateLimitError):
+            client._call("demo.method")
+        self.assertEqual(client.last_call_metrics.attempts, 3)
+        self.assertEqual(client.last_call_metrics.api_rate_limits, 3)
+        self.assertTrue(client.last_call_metrics.rate_limit_abort)
+
     def test_retry_after_is_capped(self):
         sleeps = []
         calls = 0
