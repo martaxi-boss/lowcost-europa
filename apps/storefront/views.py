@@ -3,6 +3,7 @@ import logging
 import unicodedata
 from dataclasses import replace
 from datetime import timedelta
+from xml.sax.saxutils import escape as xml_escape
 
 from django.conf import settings
 from django.core.paginator import Paginator
@@ -653,9 +654,17 @@ def _sitemap_urls(request):
 
 
 def sitemap_xml(request):
-    urls = "".join(f"<url><loc>{url}</loc></url>" for url in _sitemap_urls(request))
-    body = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
-    return HttpResponse(body, content_type="application/xml")
+    """Serialize the canonical URL set as explicit, escaped UTF-8 XML."""
+    entries = "\n".join(
+        f"  <url><loc>{xml_escape(url)}</loc></url>" for url in _sitemap_urls(request)
+    )
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{entries}\n"
+        "</urlset>\n"
+    )
+    return HttpResponse(body, content_type="application/xml; charset=utf-8")
 
 
 @require_safe
