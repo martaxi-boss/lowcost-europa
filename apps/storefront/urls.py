@@ -26,6 +26,7 @@ urlpatterns = [
     path("contactar/whatsapp/", views.whatsapp_contact, name="whatsapp-contact"),
     path("favicon.ico", views.favicon, name="favicon"),
     path("sitemap.xml", views.sitemap_xml, name="sitemap"),
+    path("sitemap-search.xml", views.sitemap_xml, name="sitemap-search"),
     path("sitemap.txt", views.sitemap_txt, name="sitemap-text"),
     path("robots.txt", views.robots_txt, name="robots"),
     re_path(r"^indexnow-(?P<key>[a-f0-9]{32})\.txt$", views.indexnow_key, name="indexnow-key"),
