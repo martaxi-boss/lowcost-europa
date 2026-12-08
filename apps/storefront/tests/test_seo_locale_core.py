@@ -139,6 +139,22 @@ class SeoLocaleCoreTests(TestCase):
         self.assertNotContains(response, 'application/ld+json')
         self.assertNotContains(self.get_public("/sitemap.xml"), "/es/products/hifu/")
 
+    def test_parallel_xml_address_serves_identical_bytes_and_indexing_guards(self):
+        original = self.get_public("/sitemap.xml")
+        parallel = self.get_public("/sitemap-search.xml")
+        self.assertEqual(parallel.status_code, 200)
+        self.assertEqual(parallel["Content-Type"], original["Content-Type"])
+        self.assertEqual(parallel.content, original.content)
+        self.assertEqual(parallel.content.count(b"<loc>"), 23)
+        head = self.client.head("/sitemap-search.xml",
+                                HTTP_HOST="www.example.test", secure=True)
+        self.assertEqual(head.status_code, 200)
+        self.assertEqual(head.content, b"")
+        with override_settings(PUBLIC_INDEXING_ENABLED=False):
+            blocked = self.get_public("/sitemap-search.xml")
+            self.assertEqual(blocked.content, self.get_public("/sitemap.xml").content)
+            self.assertIn("noindex", blocked["X-Robots-Tag"])
+
     def test_text_sitemap_matches_xml_and_omits_retired_and_private_urls(self):
         ProductFamily.objects.filter(slug="hifu").update(status=ProductFamily.Status.RETIRED)
         xml_urls = re.findall(r"<loc>([^<]+)</loc>",
