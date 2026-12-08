@@ -614,7 +614,7 @@ def robots_txt(request):
         body = "User-agent: *\nAllow: /\n"
         body += "".join(f"Disallow: {path}\n" for path in PRIVATE_PATH_PREFIXES)
         body += "Disallow: /pesquisar/\n"
-        body += f"Sitemap: {settings.PUBLIC_SITE_URL}{reverse('storefront:sitemap')}\n"
+        body += f"Sitemap: {settings.PUBLIC_SITE_URL}{reverse('storefront:sitemap-search')}\n"
         body += f"Sitemap: {settings.PUBLIC_SITE_URL}{reverse('storefront:sitemap-text')}\n"
     else:
         body = "User-agent: *\nDisallow: /\n"
