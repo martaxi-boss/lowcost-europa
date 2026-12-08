@@ -1,5 +1,6 @@
 from datetime import timedelta
 from decimal import Decimal
+from xml.etree import ElementTree
 
 from django.db.models.signals import post_save
 from django.test import TestCase, override_settings
@@ -772,7 +773,14 @@ class InstitutionalTransparencyTests(TestCase):
         )
         response = self.client.get(reverse("storefront:sitemap"))
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response["Content-Type"], "application/xml")
+        self.assertEqual(response["Content-Type"], "application/xml; charset=utf-8")
+        self.assertFalse(response.content.startswith(b"\xef\xbb\xbf"))
+        self.assertTrue(response.content.endswith(b"</urlset>\n"))
+        root = ElementTree.fromstring(response.content)
+        self.assertEqual(
+            root.tag,
+            "{http://www.sitemaps.org/schemas/sitemap/0.9}urlset",
+        )
         self.assertContains(response, reverse("storefront:home"))
         self.assertContains(response, reverse("storefront:como-funciona"))
         self.assertContains(response, reverse("storefront:afiliados"))
