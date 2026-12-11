@@ -1,9 +1,9 @@
 [Unit]
-Description=Check all five manual categories for confirmed unavailability every 10 minutes
+Description=Check all five manual categories for confirmed unavailability every 20 minutes
 
 [Timer]
 OnBootSec=5min
-OnCalendar=*-*-* *:0/10:00
+OnCalendar=*-*-* *:0/20:00
 RandomizedDelaySec=30s
 Persistent=true
 Unit=lowcost-europa-cavitation-availability.service

@@ -5,7 +5,7 @@ Temporary stock-out/offline signals need two checks, protecting against false po
 Never create/change affiliate URLs, publish products or reactivate hidden items.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 
 from django.db import transaction
@@ -21,6 +21,7 @@ from apps.catalog.services.offer_maintenance import (
     maintenance_run_lock,
 )
 from apps.integrations.aliexpress.client import AliExpressClient
+from apps.integrations.aliexpress.config import AliExpressConfig
 from apps.integrations.aliexpress.exceptions import (
     AliExpressAPIError,
     AliExpressError,
@@ -32,6 +33,8 @@ from apps.integrations.aliexpress.exceptions import (
 MIN_CONFIRMATION_GAP = timedelta(minutes=20)
 MAX_CONFIRMATION_AGE = timedelta(hours=6)
 MAX_BATCH_SIZE = 10
+# One batched detail request and at most one individually attributable probe.
+MIN_MONITOR_INTERVAL_SECONDS = 10.0
 
 
 @dataclass
@@ -139,16 +142,54 @@ def _record_check(offer_id, status, now, *, definitive=False):
 
 def monitor_cavitation_availability(*, batch_size=MAX_BATCH_SIZE, client=None, now=None):
     now = now or timezone.now()
-    client = client or AliExpressClient()
+    if client is None:
+        config = AliExpressConfig.from_env()
+        client = AliExpressClient(
+            replace(
+                config,
+                min_interval_seconds=max(
+                    config.min_interval_seconds, MIN_MONITOR_INTERVAL_SECONDS
+                ),
+                backoff_base_seconds=max(config.backoff_base_seconds, 10.0),
+                backoff_max_seconds=max(config.backoff_max_seconds, 30.0),
+            )
+        )
     report = AvailabilityReport()
     with maintenance_run_lock():
         offers = select_manual_cavitation_batch(batch_size)
         report.selected = len(offers)
+        details = {}
+        batch_mode = len(offers) > 1
+        probe_id = None
+        if batch_mode:
+            ids = [offer.external_product_id for offer in offers]
+            try:
+                products = client.get_product_details(ids, "PT", "EUR")
+                details = {product.product_id: product for product in products}
+                # A missing entry is not evidence that the seller removed it.
+                # Probe at most one missing ID per execution; all other misses
+                # are UNKNOWN, never inferred as definitive removal.
+                probe_id = next((value for value in ids if value not in details), None)
+            except (AliExpressRateLimitError, AliExpressRuntimeStateError):
+                raise
+            except AliExpressAPIError as exc:
+                report.errors.append("BATCH:API")
+                # A batch-level not-found error cannot identify a product.
+                # Only a single-ID request may turn this into removal evidence.
+                if is_factually_unavailable_error(exc):
+                    probe_id = ids[0]
+            except AliExpressError as exc:
+                report.errors.append("BATCH:" + exc.__class__.__name__)
         for offer in offers:
             status = OfferObservation.Availability.UNKNOWN
             definitive = False
             try:
-                detail = client.get_product_detail(offer.external_product_id, "PT", "EUR")
+                if not batch_mode or offer.external_product_id == probe_id:
+                    detail = client.get_product_detail(
+                        offer.external_product_id, "PT", "EUR"
+                    )
+                else:
+                    detail = details.get(offer.external_product_id)
             except (AliExpressRateLimitError, AliExpressRuntimeStateError):
                 # Do not interpret rate limits, credentials or failed runtime as
                 # seller unavailability; signal failure to the systemd job.
@@ -162,7 +203,9 @@ def monitor_cavitation_availability(*, batch_size=MAX_BATCH_SIZE, client=None, n
             except AliExpressError as exc:
                 report.errors.append(offer.external_product_id + ":" + exc.__class__.__name__)
             else:
-                if detail.product_id == offer.external_product_id:
+                if detail is None:
+                    report.errors.append(offer.external_product_id + ":MissingBatchDetail")
+                elif detail.product_id == offer.external_product_id:
                     if is_factually_unavailable(detail):
                         status = OfferObservation.Availability.UNAVAILABLE
                         definitive = _definitively_removed_detail(detail)

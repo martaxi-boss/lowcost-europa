@@ -43,7 +43,7 @@ class CatalogMaintenanceSystemdPolicyTests(SimpleTestCase):
         self.assertIn("PrivateTmp=true", self.service)
 
     def test_manual_cavitation_availability_has_isolated_schedule(self):
-        self.assertIn("OnCalendar=*-*-* *:0/10:00", self.cavitation_timer)
+        self.assertIn("OnCalendar=*-*-* *:0/20:00", self.cavitation_timer)
         self.assertIn("RandomizedDelaySec=30s", self.cavitation_timer)
         self.assertIn("Persistent=true", self.cavitation_timer)
         self.assertIn(

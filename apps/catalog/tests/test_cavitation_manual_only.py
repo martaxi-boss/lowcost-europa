@@ -22,6 +22,7 @@ from apps.catalog.services.cavitation_availability import (
 from apps.catalog.services.offer_maintenance import select_maintenance_batch
 from apps.integrations.aliexpress.exceptions import (
     AliExpressAPIError,
+    AliExpressRateLimitError,
     AliExpressTransportError,
 )
 from apps.integrations.aliexpress.types import AliExpressProduct
@@ -366,3 +367,82 @@ class CavitationManualOnlyTests(TestCase):
         self.assertNotIn(self.manual.pk, [x.pk for x in selected_old])
         self.assertNotIn(self.legacy.pk, [x.pk for x in selected_old])
         self.assertNotIn(self.legacy.pk, [x.pk for x in selected])
+
+    @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
+    def test_multiple_products_use_one_detail_request(self, lock):
+        lock.return_value = nullcontext()
+        other = self.make_offer("1005009990000001", self.other)
+        client = Mock()
+        client.get_product_details.return_value = [
+            AliExpressProduct(product_id=other.external_product_id, availability_raw="available"),
+            AliExpressProduct(
+                product_id=self.manual.external_product_id, availability_raw="available"
+            ),
+        ]
+        result = monitor_cavitation_availability(client=client)
+        self.assertEqual(result.selected, 2)
+        self.assertEqual(result.checked, 2)
+        client.get_product_details.assert_called_once()
+        self.assertCountEqual(
+            client.get_product_details.call_args.args[0],
+            [self.manual.external_product_id, other.external_product_id],
+        )
+        client.get_product_detail.assert_not_called()
+        for offer in (self.manual, other):
+            offer.refresh_from_db()
+            self.assertTrue(offer.is_active)
+            self.assertFalse(offer.owner_hidden)
+
+    @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
+    def test_missing_batch_ids_only_one_probe_never_inferred_removed(self, lock):
+        lock.return_value = nullcontext()
+        second = self.make_offer("1005009990000002", self.other)
+        third = self.make_offer("1005009990000003", self.other)
+        client = Mock()
+        client.get_product_details.return_value = []
+        client.get_product_detail.side_effect = AliExpressTransportError("temporary")
+        result = monitor_cavitation_availability(client=client)
+        self.assertEqual(result.checked, 3)
+        self.assertEqual(result.unknown, 3)
+        self.assertEqual(result.removed_from_storefront, 0)
+        client.get_product_details.assert_called_once()
+        client.get_product_detail.assert_called_once()
+        for offer in (self.manual, second, third):
+            original = offer.affiliate_url
+            offer.refresh_from_db()
+            self.assertTrue(offer.is_active)
+            self.assertFalse(offer.owner_hidden)
+            self.assertEqual(offer.affiliate_url, original)
+
+    @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
+    def test_batch_level_not_found_never_removes_unidentified_offers(self, lock):
+        lock.return_value = nullcontext()
+        second = self.make_offer("1005009990000004", self.other)
+        third = self.make_offer("1005009990000005", self.other)
+        client = Mock()
+        client.get_product_details.side_effect = AliExpressAPIError("product not found")
+        client.get_product_detail.side_effect = AliExpressAPIError("product not found")
+        result = monitor_cavitation_availability(client=client)
+        self.assertEqual(result.removed_from_storefront, 1)
+        self.assertEqual(result.unknown, 2)
+        client.get_product_detail.assert_called_once()
+        checked_id = client.get_product_detail.call_args.args[0]
+        for offer in (self.manual, second, third):
+            offer.refresh_from_db()
+            self.assertEqual(offer.owner_hidden, offer.external_product_id == checked_id)
+
+    @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
+    def test_batch_rate_limit_is_visible_and_never_mutates_catalog(self, lock):
+        lock.return_value = nullcontext()
+        other = self.make_offer("1005009990000006", self.other)
+        before = OfferObservation.objects.count()
+        client = Mock()
+        client.get_product_details.side_effect = AliExpressRateLimitError("quota")
+        with self.assertRaises(AliExpressRateLimitError):
+            monitor_cavitation_availability(client=client)
+        client.get_product_detail.assert_not_called()
+        self.assertEqual(OfferObservation.objects.count(), before)
+        for offer in (self.manual, other):
+            offer.refresh_from_db()
+            self.assertTrue(offer.is_active)
+            self.assertFalse(offer.owner_hidden)

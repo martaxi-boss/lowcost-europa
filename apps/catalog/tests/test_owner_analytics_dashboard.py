@@ -1,7 +1,7 @@
 """Regression checks for the private read-only commercial dashboard."""
 
 import os
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -117,6 +117,9 @@ class OwnerAnalyticsDashboardTests(TestCase):
         self.assertEqual(response["X-Robots-Tag"], "noindex, nofollow")
 
     def test_owner_sees_meta_local_counts_not_old_meta_account(self):
+        # A relative offset of 14.4 minutes crosses midnight when CI runs
+        # at the start of the day. Freeze Lisbon time at noon instead.
+        fixed_now = timezone.make_aware(datetime(2026, 12, 11, 12, 0))
         report = {
             "checked_at": timezone.now(),
             "total": 0,
@@ -127,11 +130,12 @@ class OwnerAnalyticsDashboardTests(TestCase):
                 "daily": [{"date": "2026-11-10", "requests": 3}],
             },
         }
-        self._click_ago(0.01)
-        with patch(
-            "apps.catalog.owner_panel_views.read_private_report", return_value=report
-        ):
-            response = self.client.get(self.url)
+        with patch("django.utils.timezone.now", return_value=fixed_now):
+            self._click_ago(0.01)
+            with patch(
+                "apps.catalog.owner_panel_views.read_private_report", return_value=report
+            ):
+                response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Chegadas da Meta — contador próprio")
         self.assertContains(response, "Campanhas identificadas por UTM pago")
