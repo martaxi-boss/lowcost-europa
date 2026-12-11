@@ -1,5 +1,11 @@
 # Lowcost Europa — Project State
 
+## Robustez das fotografias — 11/12/2026
+
+- A auditoria de todas as 90 imagens em 25 páginas identificou timeouts intermitentes no CDN `ae-pic-a1.aliexpress-media.com`, com resultados distintos por navegador; Firefox Windows carregou as 90. Não constitui prova de URL inválido nem autoriza substituir fotografias.
+- A proposta ativa pedidos de imagens apenas junto ao viewport, com uma tentativa adicional limitada, placeholder explícito se o CDN continuar indisponível e recuperação de resposta tardia. Mantém URLs originais e não cria proxy, cópias de imagens ou pedidos afiliados.
+- A validação exige CI, publicação controlada do ficheiro estático e nova auditoria estrita das 90 imagens. Um placeholder não é uma imagem carregada.
+
 ## Correção dos limites AliExpress — 11/12/2026
 
 - A auditoria VPS #48678029291 confirmou alinhamento e uma falha real do monitor por `ApiCallLimit`, sem sinais de erro de autenticação, configuração ou base de dados na classificação do journal das últimas 48 horas.
