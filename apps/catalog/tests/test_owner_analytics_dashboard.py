@@ -494,3 +494,24 @@ class OwnerAnalyticsDashboardTests(TestCase):
         self.assertNotContains(response, "Google Search Console")
         self.assertNotContains(response, "Google Ads")
         self.assertNotContains(response, "Windsor.ai")
+
+    def test_search_trend_is_private_and_never_claims_official_rank(self):
+        report = {
+            "checked_at": timezone.now(),
+            "total": 2,
+            "rows": [{"name": "Google", "requests": 2}],
+            "trend": {
+                "comparison_available": False,
+                "comparison": [{"name": "Google", "current": 2, "previous": None}],
+                "daily": [{"date": "2026-12-10", "total": 2, "engines": {"Google": 2}}],
+                "landings": [{"key": "hifu", "pt": 2, "es": 0, "default": 0, "total": 2}],
+            },
+        }
+        with patch("apps.catalog.owner_panel_views.read_private_report", return_value=report):
+            response = self.client.get(self.url)
+        self.assertContains(response, "Evolução da pesquisa — comparação semanal")
+        self.assertContains(response, "Histórico local insuficiente")
+        self.assertContains(response, "Não medem impressões, posições ou visitantes únicos")
+        self.assertContains(response, "<th scope=\"row\">hifu</th>", html=True)
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+        self.assertEqual(response["X-Robots-Tag"], "noindex, nofollow")

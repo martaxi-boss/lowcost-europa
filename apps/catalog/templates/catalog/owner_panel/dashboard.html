@@ -116,6 +116,44 @@
     <p class="analytics-note">São pedidos de páginas HTTP, não visitantes únicos nem cliques orgânicos oficiais. «0» significa zero pedidos identificados nesse período; não significa que nenhuma pessoa tenha chegado pelo Google. «—» significa dados indisponíveis. Não há ligação automática entre a origem da visita e cada venda.</p>
   </section>
 
+
+  <section class="card" aria-label="Evolução da pesquisa por categoria">
+    <h2 class="analytics-section-title">Evolução da pesquisa — comparação semanal</h2>
+    <p class="analytics-section-subtitle">Pedidos identificados nos registos locais. Não medem impressões, posições ou visitantes únicos.</p>
+    {% if search_referrers.trend %}
+      {% if not search_referrers_recent %}<p class="analytics-note">Recolha atrasada; comparação referente à última leitura.</p>{% endif %}
+      {% if not search_referrers.trend.comparison_available %}<p class="analytics-note">Histórico local insuficiente para comparar os dois períodos de sete dias.</p>{% endif %}
+      <div class="commercial-table-wrap" role="region" aria-label="Comparação por motor" tabindex="0">
+        <table class="commercial-table engine-table">
+          <thead><tr><th scope="col">Motor</th><th scope="col">Últimos 7 dias</th><th scope="col">7 dias anteriores</th></tr></thead>
+          <tbody>{% for row in search_referrers.trend.comparison %}
+            <tr><th scope="row">{{ row.name }}</th><td>{{ row.current }}</td><td>{{ row.previous|default_if_none:"—" }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+      <p class="analytics-note">A comparação utiliza janelas móveis iguais. A retenção dos registos pode ser parcial; o primeiro e o último dia são parciais. Não é uma medição oficial do motor de busca.</p>
+      <div class="commercial-table-wrap" role="region" aria-label="Pesquisa por dia" tabindex="0">
+        <table class="commercial-table engine-table">
+          <thead><tr><th scope="col">Dia (Portugal)</th><th scope="col">Pedidos de pesquisa</th><th scope="col">Google</th></tr></thead>
+          <tbody>{% for day in search_referrers.trend.daily %}
+            <tr><th scope="row">{{ day.date }}</th><td>{{ day.total }}</td><td>{{ day.engines.Google }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+      <div class="commercial-table-wrap" role="region" aria-label="Páginas de chegada por mercado" tabindex="0">
+        <table class="commercial-table engine-table">
+          <thead><tr><th scope="col">Página</th><th scope="col">PT</th><th scope="col">ES</th><th scope="col">Sem prefixo</th><th scope="col">Total</th></tr></thead>
+          <tbody>{% for row in search_referrers.trend.landings %}
+            <tr><th scope="row">{% if row.key == "home" %}Início{% elif row.key == "other" %}Outras páginas{% else %}{{ row.key }}{% endif %}</th><td>{{ row.pt }}</td><td>{{ row.es }}</td><td>{{ row.default }}</td><td>{{ row.total }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+      <p class="analytics-note">PT e ES identificam a versão da página, não o país do visitante. As saídas para parceiros e as vendas mantêm-se nos contadores independentes.</p>
+    {% else %}
+      <p>A aguardar o primeiro relatório local com evolução por categoria. Não se presume zero.</p>
+    {% endif %}
+  </section>
+
   <section class="card" aria-label="Chegadas locais provenientes da Meta">
     <h2 class="analytics-section-title">Chegadas da Meta — contador próprio</h2>
     <p class="analytics-section-subtitle">Facebook e Instagram nos registos locais do Nginx, sem serviços externos, pixels ou novos cookies.</p>
