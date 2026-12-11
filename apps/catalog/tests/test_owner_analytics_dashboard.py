@@ -9,6 +9,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import strip_tags
 
 from apps.catalog.models import (
     ExternalMetricsSnapshot,
@@ -341,8 +342,8 @@ class OwnerAnalyticsDashboardTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, "Meta Ads")
         self.assertNotContains(response, "UNAUTHORIZED_OLD_ADVERTISER")
-        self.assertNotContains(response, "25.22")
-        self.assertNotContains(response, "382")
+        self.assertNotIn("25.22", strip_tags(response.content.decode()))
+        self.assertNotIn("382", strip_tags(response.content.decode()))
         self.assertNotIn("meta_report_payload", response.context)
         self.assertContains(response, "Contador gratuito — Google, Meta e AliExpress")
         self.assertContains(response, "AliExpress")
@@ -445,7 +446,7 @@ class OwnerAnalyticsDashboardTests(TestCase):
         response = self.client.get(self.url)
         self.assertEqual(response.context["recent_raw_clicks_total"], 1)
         self.assertIsNone(response.context["google_local_requests_7d"])
-        self.assertNotContains(response, "9999")
+        self.assertNotIn("9999", strip_tags(response.content.decode()))
         self.assertNotContains(response, "hidden-old-query")
         self.assertNotContains(response, "Métricas Google sincronizadas")
         self.assertEqual(response["X-Robots-Tag"], "noindex, nofollow")

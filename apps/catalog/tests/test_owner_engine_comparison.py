@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import strip_tags
 
 from apps.catalog.models import ExternalMetricsSnapshot
 
@@ -74,7 +75,8 @@ class OwnerSearchEngineComparisonTests(TestCase):
         self.assertEqual(response.context["engine_comparison_rows"][1]["local_requests"], 18)
         self.assertContains(response, "12")
         self.assertContains(response, "Google — chegadas identificadas")
-        self.assertNotContains(response, "777")
+        # Compare presented text, not random CSRF token attributes.
+        self.assertNotIn("777", strip_tags(response.content.decode()))
         self.assertNotContains(response, "impressões no Google")
         self.assertNotContains(response, "Google Search Console")
 
