@@ -20,6 +20,8 @@ class StorefrontImageSafetyTests(SimpleTestCase):
         self.assertIn("image.hidden = true", script)
         self.assertIn("if (fallback) fallback.hidden = false", script)
         self.assertIn("image.naturalWidth", script)
+        self.assertIn("image.complete && image.naturalWidth > 0 && image.naturalHeight > 0", script)
+        self.assertIn('let activated = image.loading === "eager"', script)
         self.assertNotIn("fetch(", script)
         self.assertNotIn("XMLHttpRequest", script)
 
@@ -33,3 +35,9 @@ class StorefrontImageSafetyTests(SimpleTestCase):
                 self.assertIn("data-product-image", template)
                 self.assertIn("data-image-fallback hidden", template)
                 self.assertIn("data-image-quality hidden", template)
+                expected_loading = (
+                    'loading="eager"'
+                    if filename == "product_family_card.html"
+                    else 'loading="lazy"'
+                )
+                self.assertIn(expected_loading, template)

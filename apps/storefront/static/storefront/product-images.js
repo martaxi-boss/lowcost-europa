@@ -3,8 +3,8 @@
 (() => {
   const MIN_WIDTH = 360;
   const MIN_HEIGHT = 270;
-  const INITIAL_TIMEOUT_MS = 6000;
-  const RETRY_TIMEOUT_MS = 10000;
+  const INITIAL_TIMEOUT_MS = 8000;
+  const RETRY_TIMEOUT_MS = 12000;
 
   for (const image of document.querySelectorAll("img[data-product-image]")) {
     const container = image.parentElement;
@@ -14,9 +14,13 @@
     const placeholderClass = container.classList.contains("offer-card__media")
       ? "offer-card__media--placeholder"
       : "product-card__media--placeholder";
-    let activated = false;
+    // Category-cover images are eager; start their watchdog without waiting for scrolling.
+    let activated = image.loading === "eager";
     let retried = false;
     let timer = null;
+
+    // naturalWidth can be available from headers while bytes are still arriving.
+    const isLoaded = () => image.complete && image.naturalWidth > 0 && image.naturalHeight > 0;
 
     const clearWatch = () => {
       if (timer !== null) {
@@ -32,7 +36,7 @@
       if (fallback) fallback.hidden = false;
     };
     const assessResolution = () => {
-      if (!image.naturalWidth || !image.naturalHeight) {
+      if (!isLoaded()) {
         showFallback();
         return;
       }
@@ -53,14 +57,14 @@
     };
     const armWatch = () => {
       clearWatch();
-      if (!activated || image.naturalWidth > 0) return;
+      if (!activated || isLoaded()) return;
       timer = setTimeout(
         retryOrFallback, retried ? RETRY_TIMEOUT_MS : INITIAL_TIMEOUT_MS
       );
     };
     const retryOrFallback = () => {
       clearWatch();
-      if (image.naturalWidth > 0) {
+      if (isLoaded()) {
         assessResolution();
         return;
       }
@@ -78,21 +82,23 @@
 
     image.addEventListener("error", retryOrFallback);
     image.addEventListener("load", assessResolution);
-    if (image.complete && image.naturalWidth > 0) {
+    if (isLoaded()) {
       assessResolution();
     } else if (image.complete && image.loading !== "lazy") {
-      showFallback();
+      retryOrFallback();
+    } else if (activated) {
+      armWatch();
     }
 
     // Some mobile browser/CDN combinations do not immediately start native
     // lazy requests after scrolling. Activate only when the card approaches
     // the viewport. Observe the container so a fallback can still recover.
-    if (typeof IntersectionObserver === "function" && !image.naturalWidth) {
+    if (typeof IntersectionObserver === "function" && !activated && !isLoaded()) {
       const observer = new IntersectionObserver((entries) => {
         if (!entries.some(entry => entry.isIntersecting)) return;
         observer.unobserve(container);
         activated = true;
-        if (image.naturalWidth > 0) {
+        if (isLoaded()) {
           assessResolution();
         } else if (image.hidden) {
           retryOrFallback();

@@ -89,6 +89,7 @@ test("a not-yet-requested lazy image is never prematurely replaced", () => {
   assert.equal(state.fallback.hidden, true);
   state.image.naturalWidth = 1080;
   state.image.naturalHeight = 1080;
+  state.image.complete = true;
   state.fire("load");
   assert.equal(state.image.hidden, false);
   assert.equal(state.quality.hidden, true);
@@ -119,8 +120,11 @@ test("large images are shown without a warning", () => {
   assert.equal(state.image.style.maxWidth, undefined);
 });
 
-test("already-failed eager images are shown as unavailable", () => {
+test("already-failed eager images get one retry before a fallback", () => {
   const state = makeImage({ width: 0, height: 0, complete: true, loading: "eager" });
+  assert.equal(state.assignments(), 1);
+  assert.equal(state.image.hidden, false);
+  assert.equal(state.expire(), 12000);
   assert.equal(state.image.hidden, true);
   assert.equal(state.fallback.hidden, false);
 });
@@ -140,11 +144,11 @@ test("offscreen images stay lazy; near-viewport image gets one bounded retry", (
   state.intersect();
   assert.equal(state.image.loading, "eager");
   assert.equal(state.assignments(), 0);
-  assert.equal(state.expire(), 6000);
+  assert.equal(state.expire(), 8000);
   assert.equal(state.assignments(), 1);
   assert.equal(state.image.src, original);
   assert.equal(state.fallback.hidden, true);
-  assert.equal(state.expire(), 10000);
+  assert.equal(state.expire(), 12000);
   assert.equal(state.assignments(), 1);
   assert.equal(state.image.hidden, true);
   assert.equal(state.fallback.hidden, false);
@@ -159,6 +163,7 @@ test("a late original image recovers after a visible timeout", () => {
   assert.equal(state.fallback.hidden, false);
   state.image.naturalWidth = 1000;
   state.image.naturalHeight = 1000;
+  state.image.complete = true;
   state.fire("load");
   assert.equal(state.image.hidden, false);
   assert.equal(state.fallback.hidden, true);
@@ -176,4 +181,40 @@ test("visible remote errors retry once, then show an honest fallback", () => {
   assert.equal(state.assignments(), 1);
   assert.equal(state.fallback.hidden, false);
   assert.equal(state.timers.size, 0);
+});
+
+
+test("headers with natural dimensions are not a completed image", () => {
+  const state = makeImage({ observe: true });
+  state.intersect();
+  state.image.naturalWidth = 2000;
+  state.image.naturalHeight = 2000;
+  assert.equal(state.image.complete, false);
+  assert.equal(state.expire(), 8000);
+  assert.equal(state.assignments(), 1);
+  assert.equal(state.timers.size, 1);
+  state.image.complete = true;
+  state.fire("load");
+  assert.equal(state.timers.size, 0);
+  assert.equal(state.fallback.hidden, true);
+});
+
+test("eager category covers start their bounded watchdog without intersection", () => {
+  const state = makeImage({ loading: "eager", observe: false });
+  assert.equal(state.timers.size, 1);
+  assert.equal(state.expire(), 8000);
+  assert.equal(state.assignments(), 1);
+  assert.equal(state.expire(), 12000);
+  assert.equal(state.image.hidden, true);
+  assert.equal(state.fallback.hidden, false);
+});
+
+test("incomplete image with dimensions when initialized keeps its watchdog", () => {
+  const state = makeImage({ width: 2000, height: 2000, loading: "eager", complete: false });
+  assert.equal(state.timers.size, 1);
+  assert.equal(state.image.hidden, false);
+  state.image.complete = true;
+  state.fire("load");
+  assert.equal(state.timers.size, 0);
+  assert.equal(state.fallback.hidden, true);
 });
