@@ -162,6 +162,14 @@ def _log_files(directory):
     return sorted(results)
 
 
+def _local_window_dates(end):
+    """Cover both UTC-window boundaries, including Lisbon daylight-saving shifts."""
+    lisbon = ZoneInfo("Europe/Lisbon")
+    first = (end - timedelta(days=7)).astimezone(lisbon).date()
+    last = end.astimezone(lisbon).date()
+    return [(first + timedelta(days=i)).isoformat() for i in range((last - first).days + 1)]
+
+
 def summarize_logs(directory, *, now=None):
     """Return last seven days of *observed requests* from a dedicated vhost.
 
@@ -243,13 +251,8 @@ def summarize_logs(directory, *, now=None):
     if parsed_entries == 0:
         raise ValueError("nginx_no_valid_recent_entries")
     today = now.astimezone(ZoneInfo("Europe/Lisbon")).date()
-    daily = [
-        {
-            "date": (today - timedelta(days=offset)).isoformat(),
-            "requests": meta_daily[(today - timedelta(days=offset)).isoformat()],
-        }
-        for offset in range(7, -1, -1)
-    ]
+    window_dates = _local_window_dates(now)
+    daily = [{"date": day, "requests": meta_daily[day]} for day in window_dates]
     return {
         "schema": 3,
         "search_trend": {
@@ -262,14 +265,10 @@ def summarize_logs(directory, *, now=None):
             ),
             "daily": [
                 {
-                    "date": (today - timedelta(days=offset)).isoformat(),
-                    "engines": {
-                        engine: daily_search[
-                            (today - timedelta(days=offset)).isoformat(), engine
-                        ] for engine in ENGINES
-                    },
+                    "date": day,
+                    "engines": {engine: daily_search[day, engine] for engine in ENGINES},
                 }
-                for offset in range(7, -1, -1)
+                for day in window_dates
             ],
             "landings": [
                 {
@@ -336,10 +335,10 @@ def _validated_trend(data, checked, rows):
         return {key: values[key] for key in keys}
 
     daily = trend.get("daily")
-    if not isinstance(daily, list) or len(daily) != 8:
+    days = _local_window_dates(checked)
+    if not isinstance(daily, list) or len(daily) != len(days):
         raise ValueError("invalid_daily_trend")
-    today = checked.astimezone(ZoneInfo("Europe/Lisbon")).date()
-    days = [(today - timedelta(days=i)).isoformat() for i in range(7, -1, -1)]
+    rows = counts_for(rows, ENGINES)
     daily_rows = []
     for expected, day in zip(days, daily, strict=True):
         if not isinstance(day, dict) or day.get("date") != expected:
@@ -422,7 +421,9 @@ def read_private_report(path, *, now=None):
             if meta["paid_tagged"] > meta["total"]:
                 return None
             daily = meta.get("daily")
-            if not isinstance(daily, list) or len(daily) != 8:
+            expected_days = _local_window_dates(checked) if data["schema"] == 3 else None
+            expected_count = len(expected_days) if expected_days else 8
+            if not isinstance(daily, list) or len(daily) != expected_count:
                 return None
             if any(not isinstance(day, dict)
                    or not isinstance(day.get("date"), str)
@@ -431,6 +432,8 @@ def read_private_report(path, *, now=None):
                    for day in daily):
                 return None
             dates = [date.fromisoformat(day["date"]) for day in daily]
+            if expected_days and [day["date"] for day in daily] != expected_days:
+                return None
             if (dates != sorted(set(dates))
                     or sum(day["requests"] for day in daily) != meta["total"]):
                 return None

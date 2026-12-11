@@ -141,3 +141,21 @@ class ReferralSummaryTests(SimpleTestCase):
             del report["search_trend"]
             output.write_text(json.dumps(report), encoding="utf-8")
             self.assertIsNone(read_private_report(output, now=now)["trend"])
+
+    def test_lisbon_spring_clock_change_preserves_boundary_requests(self):
+        now = datetime(2026, 4, 4, 23, 30, tzinfo=timezone.utc)
+        stamp = (now - timedelta(days=7)).strftime("%d/%b/%Y:%H:%M:%S %z")
+        line = (
+            f'192.0.2.45 - - [{stamp}] "GET /pt/ HTTP/1.1" 200 100 '
+            '"https://www.google.pt/" "test"\n'
+        )
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root)
+            (folder / "lowcost-europa.access.log").write_text(line, encoding="utf-8")
+            report = summarize_logs(folder, now=now)
+            output = folder / "report.json"
+            write_report(report, output)
+            read = read_private_report(output, now=now)
+            self.assertEqual(read["total"], 1)
+            self.assertEqual(len(read["trend"]["daily"]), 9)
+            self.assertEqual(read["trend"]["daily"][0]["total"], 1)
