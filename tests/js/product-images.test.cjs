@@ -11,8 +11,16 @@ const code = readFileSync(
   "utf8"
 );
 
-function makeImage({ width = 0, height = 0, complete = false, loading = "lazy", offer = true } = {}) {
+function makeImage({
+  width = 0, height = 0, complete = false, loading = "lazy", offer = true,
+  observe = false,
+} = {}) {
   const listeners = {};
+  const timers = new Map();
+  let nextTimer = 0;
+  let intersect;
+  let assignments = 0;
+  let source = 'https://ae-pic-a1.aliexpress-media.com/kf/test-product.jpg';
   const fallback = { hidden: true };
   const quality = { hidden: true };
   const classes = new Set([offer ? "offer-card__media" : "product-card__media"]);
@@ -20,6 +28,7 @@ function makeImage({ width = 0, height = 0, complete = false, loading = "lazy", 
     classList: {
       contains(name) { return classes.has(name); },
       add(name) { classes.add(name); },
+      remove(name) { classes.delete(name); },
     },
     querySelector(selector) {
       if (selector === "[data-image-fallback]") return fallback;
@@ -32,18 +41,46 @@ function makeImage({ width = 0, height = 0, complete = false, loading = "lazy", 
     naturalHeight: height,
     complete,
     loading,
+    get src() { return source; },
+    set src(value) { source = value; assignments++; },
     hidden: false,
     style: {},
     parentElement: container,
     addEventListener(name, callback) { listeners[name] = callback; },
   };
-  vm.runInNewContext(code, {
+  const env = {
+    setTimeout(callback, ms) {
+      const id = ++nextTimer;
+      timers.set(id, { callback, ms });
+      return id;
+    },
+    clearTimeout(id) { timers.delete(id); },
     document: { querySelectorAll(selector) {
       assert.equal(selector, "img[data-product-image]");
       return [image];
     } },
-  });
-  return { image, fallback, quality, classes, fire: (name) => listeners[name]() };
+  };
+  if (observe) env.IntersectionObserver = class {
+    constructor(callback, options) {
+      assert.equal(options.rootMargin, "200px 0px");
+      intersect = () => callback([{ isIntersecting: true }]);
+    }
+    observe(target) { assert.equal(target, container); }
+    unobserve(target) { assert.equal(target, container); }
+  };
+  vm.runInNewContext(code, env);
+  return {
+    image, fallback, quality, classes, timers,
+    fire: (name) => listeners[name](),
+    intersect: () => intersect(),
+    assignments: () => assignments,
+    expire: () => {
+      const [id, entry] = timers.entries().next().value;
+      timers.delete(id);
+      entry.callback();
+      return entry.ms;
+    },
+  };
 }
 
 test("a not-yet-requested lazy image is never prematurely replaced", () => {
@@ -93,4 +130,50 @@ test("a lazy image that later fails gets a placeholder on error", () => {
   state.fire("error");
   assert.equal(state.image.hidden, true);
   assert.equal(state.fallback.hidden, false);
+});
+
+test("offscreen images stay lazy; near-viewport image gets one bounded retry", () => {
+  const state = makeImage({ observe: true });
+  const original = state.image.src;
+  assert.equal(state.image.loading, "lazy");
+  assert.equal(state.timers.size, 0);
+  state.intersect();
+  assert.equal(state.image.loading, "eager");
+  assert.equal(state.assignments(), 0);
+  assert.equal(state.expire(), 6000);
+  assert.equal(state.assignments(), 1);
+  assert.equal(state.image.src, original);
+  assert.equal(state.fallback.hidden, true);
+  assert.equal(state.expire(), 10000);
+  assert.equal(state.assignments(), 1);
+  assert.equal(state.image.hidden, true);
+  assert.equal(state.fallback.hidden, false);
+  assert.equal(state.timers.size, 0);
+});
+
+test("a late original image recovers after a visible timeout", () => {
+  const state = makeImage({ observe: true });
+  state.intersect();
+  state.expire();
+  state.expire();
+  assert.equal(state.fallback.hidden, false);
+  state.image.naturalWidth = 1000;
+  state.image.naturalHeight = 1000;
+  state.fire("load");
+  assert.equal(state.image.hidden, false);
+  assert.equal(state.fallback.hidden, true);
+  assert.equal(state.classes.has("offer-card__media--placeholder"), false);
+  assert.equal(state.timers.size, 0);
+});
+
+test("visible remote errors retry once, then show an honest fallback", () => {
+  const state = makeImage({ observe: true });
+  state.intersect();
+  state.fire("error");
+  assert.equal(state.assignments(), 1);
+  assert.equal(state.fallback.hidden, true);
+  state.fire("error");
+  assert.equal(state.assignments(), 1);
+  assert.equal(state.fallback.hidden, false);
+  assert.equal(state.timers.size, 0);
 });
