@@ -153,8 +153,18 @@ jobs:
                 sha + ':refs/tags/' + tag,
                 ':refs/heads/' + name
               ], { ignoreReturnCode: true, silent: true });
-              const live = await readRef('heads/' + name);
-              const saved = await readRef('tags/' + tag);
+              let live = await readRef('heads/' + name);
+              let saved = await readRef('tags/' + tag);
+              // A successful push can precede GitHub API read-after-write
+              // convergence. Poll only readback; never repeat a destructive push.
+              for (let attempt = 0; attempt < 15; attempt++) {
+                if (live === null && saved === sha) break;
+                if (live !== null && live !== sha) break;
+                if (saved !== null && saved !== sha) break;
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                live = await readRef('heads/' + name);
+                saved = await readRef('tags/' + tag);
+              }
               if (result.exitCode !== 0) {
                 if (live === sha && saved !== null) {
                   preserved++;
