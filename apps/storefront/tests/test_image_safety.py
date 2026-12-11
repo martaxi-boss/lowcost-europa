@@ -35,4 +35,9 @@ class StorefrontImageSafetyTests(SimpleTestCase):
                 self.assertIn("data-product-image", template)
                 self.assertIn("data-image-fallback hidden", template)
                 self.assertIn("data-image-quality hidden", template)
-                self.assertIn('loading="eager"' if filename == "product_family_card.html" else 'loading="lazy"', template)
+                expected_loading = (
+                    'loading="eager"'
+                    if filename == "product_family_card.html"
+                    else 'loading="lazy"'
+                )
+                self.assertIn(expected_loading, template)
