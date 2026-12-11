@@ -1,5 +1,11 @@
 # Lowcost Europa — Project State
 
+## Correção dos limites AliExpress — 11/12/2026
+
+- A auditoria VPS #48678029291 confirmou alinhamento e uma falha real do monitor por `ApiCallLimit`, sem sinais de erro de autenticação, configuração ou base de dados na classificação do journal das últimas 48 horas.
+- Correção proposta: um pedido de detalhe por lote de até dez produtos, no máximo uma consulta individual adicional quando faltar um ID, intervalo mínimo de dez segundos entre chamadas do monitor e timer de vinte minutos. Preservam-se os links originais, preços, regras de confirmação de indisponibilidade e o erro explícito se o limite persistir. Ausência de ID numa resposta de lote nunca é prova de remoção.
+- A alteração requer CI, revisão/merge protegido, instalação do timer correspondente e nova evidência operacional. A existência desta nota não prova publicação nem resolução definitiva do limite externo.
+
 ## Higienização global e referência de alinhamento — 01/12/2026
 
 Esta leitura consolida as cinco montras e prevalece sobre as contagens históricas abaixo. O [relatório de higienização](docs/operations/lowcost-hygiene-alignment-20261201.md) reúne a evidência e as condições do alinhamento final.
