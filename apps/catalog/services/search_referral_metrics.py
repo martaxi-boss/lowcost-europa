@@ -17,11 +17,15 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
+from apps.catalog.services.manual_storefront import MANUAL_ONLY_FAMILY_SLUGS
+
 SOURCE = "NGINX_REFERRER"
 LOG_NAME = "lowcost-europa.access.log"
 ENGINES = ("Google", "Bing", "Yahoo", "DuckDuckGo", "Brave", "Seznam", "Yandex")
 MAX_LOG_BYTES = 128 * 1024 * 1024
 MAX_LINES = 2_000_000
+LANDINGS = ("home", *sorted(MANUAL_ONLY_FAMILY_SLUGS), "other")
+LOCALES = ("default", "pt", "es")
 
 # Standard Nginx "combined" log. Sensitive IP/User-Agent are deliberately
 # neither retained nor included in the derived private aggregate.
@@ -118,7 +122,25 @@ def _public_page(request_path):
     return not path.startswith((
         "/admin", "/painel", "/ops", "/go/", "/static/", "/.well-known/",
         "/i18n/", "/aliexpress/", "/favicon", "/robots.txt", "/sitemap",
+        "/health/", "/contactar/",
     ))
+
+
+def _landing(request_line):
+    """Use only allowlisted category keys, never store search terms or URLs."""
+    path = request_line.split(" ", 2)[1].split("?", 1)[0]
+    locale = "default"
+    for prefix in ("pt", "es"):
+        if path.startswith(f"/{prefix}/"):
+            locale = prefix
+            path = path[len(prefix) + 1:]
+            break
+    if path == "/":
+        return "home", locale
+    match = re.fullmatch(r"/products/([a-z0-9-]+)/", path)
+    if match and match.group(1) in MANUAL_ONLY_FAMILY_SLUGS:
+        return match.group(1), locale
+    return "other", locale
 
 
 def _log_files(directory):
@@ -140,6 +162,14 @@ def _log_files(directory):
     return sorted(results)
 
 
+def _local_window_dates(end):
+    """Cover both UTC-window boundaries, including Lisbon daylight-saving shifts."""
+    lisbon = ZoneInfo("Europe/Lisbon")
+    first = (end - timedelta(days=7)).astimezone(lisbon).date()
+    last = end.astimezone(lisbon).date()
+    return [(first + timedelta(days=i)).isoformat() for i in range((last - first).days + 1)]
+
+
 def summarize_logs(directory, *, now=None):
     """Return last seven days of *observed requests* from a dedicated vhost.
 
@@ -151,8 +181,13 @@ def summarize_logs(directory, *, now=None):
         raise ValueError("naive_now")
     now = now.astimezone(timezone.utc)
     start = now - timedelta(days=7)
+    previous_start = start - timedelta(days=7)
     files = _log_files(Path(directory))
     counts = Counter()
+    previous_counts = Counter()
+    daily_search = Counter()
+    landing_counts = Counter()
+    earliest_retained = None
     meta_counts = Counter()
     meta_daily = Counter()
     meta_paid_tagged = 0
@@ -176,7 +211,19 @@ def summarize_logs(directory, *, now=None):
                     ).astimezone(timezone.utc)
                 except ValueError:
                     continue
-                if stamp < start or stamp > now:
+                if stamp > now:
+                    continue
+                if earliest_retained is None or stamp < earliest_retained:
+                    earliest_retained = stamp
+                if stamp < previous_start:
+                    continue
+                if stamp < start:
+                    if match.group("status") in {"200", "304"} and _public_page(
+                        match.group("request")
+                    ):
+                        engine = _engine(match.group("referer"))
+                        if engine:
+                            previous_counts[engine] += 1
                     continue
                 parsed_entries += 1
                 if first_observed is None or stamp < first_observed:
@@ -190,6 +237,10 @@ def summarize_logs(directory, *, now=None):
                 engine = _engine(match.group("referer"))
                 if engine:
                     counts[engine] += 1
+                    day = stamp.astimezone(ZoneInfo("Europe/Lisbon")).date().isoformat()
+                    daily_search[day, engine] += 1
+                    landing, locale = _landing(match.group("request"))
+                    landing_counts[landing, locale] += 1
                 meta = _meta_origin(match.group("request"), match.group("referer"))
                 if meta:
                     origin, paid_tagged = meta
@@ -200,15 +251,35 @@ def summarize_logs(directory, *, now=None):
     if parsed_entries == 0:
         raise ValueError("nginx_no_valid_recent_entries")
     today = now.astimezone(ZoneInfo("Europe/Lisbon")).date()
-    daily = [
-        {
-            "date": (today - timedelta(days=offset)).isoformat(),
-            "requests": meta_daily[(today - timedelta(days=offset)).isoformat()],
-        }
-        for offset in range(7, -1, -1)
-    ]
+    window_dates = _local_window_dates(now)
+    daily = [{"date": day, "requests": meta_daily[day]} for day in window_dates]
     return {
-        "schema": 2,
+        "schema": 3,
+        "search_trend": {
+            "comparison_available": bool(
+                earliest_retained and earliest_retained <= previous_start
+            ),
+            "previous_engines": (
+                {engine: previous_counts[engine] for engine in ENGINES}
+                if earliest_retained and earliest_retained <= previous_start else None
+            ),
+            "daily": [
+                {
+                    "date": day,
+                    "engines": {engine: daily_search[day, engine] for engine in ENGINES},
+                }
+                for day in window_dates
+            ],
+            "landings": [
+                {
+                    "key": landing,
+                    "locales": {
+                        locale: landing_counts[landing, locale] for locale in LOCALES
+                    },
+                }
+                for landing in LANDINGS
+            ],
+        },
         "meta": {
             "total": sum(meta_counts.values()),
             "facebook": meta_counts["facebook"],
@@ -250,6 +321,65 @@ def write_report(report, output_path):
             os.unlink(temporary)
 
 
+def _validated_trend(data, checked, rows):
+    """Fail closed on unknown labels, malformed aggregates or inconsistent sums."""
+    trend = data.get("search_trend")
+    if not isinstance(trend, dict):
+        raise ValueError("invalid_search_trend")
+
+    def counts_for(values, keys):
+        if not isinstance(values, dict) or set(values) != set(keys):
+            raise ValueError("invalid_counter_keys")
+        if any(type(n) is not int or not 0 <= n <= MAX_LINES for n in values.values()):
+            raise ValueError("invalid_counter_values")
+        return {key: values[key] for key in keys}
+
+    daily = trend.get("daily")
+    days = _local_window_dates(checked)
+    if not isinstance(daily, list) or len(daily) != len(days):
+        raise ValueError("invalid_daily_trend")
+    rows = counts_for(rows, ENGINES)
+    daily_rows = []
+    for expected, day in zip(days, daily, strict=True):
+        if not isinstance(day, dict) or day.get("date") != expected:
+            raise ValueError("invalid_trend_date")
+        values = counts_for(day.get("engines"), ENGINES)
+        daily_rows.append({
+            "date": expected, "total": sum(values.values()), "engines": values,
+        })
+    if any(sum(day["engines"][key] for day in daily_rows) != rows[key] for key in ENGINES):
+        raise ValueError("trend_engine_sum_mismatch")
+
+    landings = trend.get("landings")
+    if not isinstance(landings, list) or len(landings) != len(LANDINGS):
+        raise ValueError("invalid_landing_trend")
+    landing_rows = []
+    for key, row in zip(LANDINGS, landings, strict=True):
+        if not isinstance(row, dict) or row.get("key") != key:
+            raise ValueError("invalid_landing_key")
+        counts = counts_for(row.get("locales"), LOCALES)
+        landing_rows.append({"key": key, **counts, "total": sum(counts.values())})
+    if sum(row["total"] for row in landing_rows) != sum(rows.values()):
+        raise ValueError("trend_landing_sum_mismatch")
+    available = trend.get("comparison_available")
+    previous = trend.get("previous_engines")
+    if type(available) is not bool or (not available and previous is not None):
+        raise ValueError("invalid_comparison_state")
+    previous = counts_for(previous, ENGINES) if available else None
+    return {
+        "daily": daily_rows,
+        "landings": landing_rows,
+        "comparison_available": available,
+        "comparison": [
+            {
+                "name": key, "current": rows[key],
+                "previous": previous[key] if available else None,
+            }
+            for key in ENGINES
+        ],
+    }
+
+
 def read_private_report(path, *, now=None):
     """Fail closed if report missing, malformed, stale or contains unexpected data."""
     file = Path(path)
@@ -261,7 +391,7 @@ def read_private_report(path, *, now=None):
         now = now or datetime.now(timezone.utc)
         if checked.tzinfo is None or not timedelta(0) <= now - checked <= timedelta(hours=48):
             return None
-        if data.get("schema") not in (1, 2) or data.get("source") != SOURCE:
+        if data.get("schema") not in (1, 2, 3) or data.get("source") != SOURCE:
             return None
         if data.get("domain") != "www.lowcost-europa.eu":
             return None
@@ -276,7 +406,7 @@ def read_private_report(path, *, now=None):
         if not isinstance(total, int) or total != sum(rows[x] for x in ENGINES):
             return None
         meta = None
-        if data["schema"] == 2:
+        if data["schema"] in (2, 3):
             meta = data.get("meta")
             if not isinstance(meta, dict):
                 return None
@@ -291,7 +421,9 @@ def read_private_report(path, *, now=None):
             if meta["paid_tagged"] > meta["total"]:
                 return None
             daily = meta.get("daily")
-            if not isinstance(daily, list) or len(daily) != 8:
+            expected_days = _local_window_dates(checked) if data["schema"] == 3 else None
+            expected_count = len(expected_days) if expected_days else 8
+            if not isinstance(daily, list) or len(daily) != expected_count:
                 return None
             if any(not isinstance(day, dict)
                    or not isinstance(day.get("date"), str)
@@ -300,17 +432,21 @@ def read_private_report(path, *, now=None):
                    for day in daily):
                 return None
             dates = [date.fromisoformat(day["date"]) for day in daily]
+            if expected_days and [day["date"] for day in daily] != expected_days:
+                return None
             if (dates != sorted(set(dates))
                     or sum(day["requests"] for day in daily) != meta["total"]):
                 return None
             if (meta["today"] != daily[-1]["requests"]
                     or meta["yesterday"] != daily[-2]["requests"]):
                 return None
+        trend = _validated_trend(data, checked, rows) if data["schema"] == 3 else None
         return {
             "checked_at": checked,
             "total": total,
             "rows": [{"name": key, "requests": rows[key]} for key in ENGINES],
             "meta": meta,
+            "trend": trend,
         }
     except (ValueError, OSError, KeyError, TypeError, json.JSONDecodeError, OverflowError):
         return None
@@ -324,8 +460,7 @@ def main():
     report = summarize_logs(args.log_dir)
     write_report(report, args.output)
     print(
-        "LOWCOST_REFERRER_SUMMARY=PASS "
-        "observed_search_requests=" + str(report["observed_public_search_requests"])
+        "LOWCOST_REFERRER_SUMMARY=PASS"
     )
 
 

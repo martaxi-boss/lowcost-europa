@@ -11,6 +11,7 @@ on:
       - 'apps/storefront/views.py'
       - 'apps/storefront/seo.py'
       - 'apps/storefront/seo_locales.py'
+      - 'apps/storefront/seo_editorial.py'
       - 'apps/catalog/services/public_eligibility.py'
       - 'tests/browser/seed-source-storefront-qa.py'
   push:
@@ -23,6 +24,7 @@ on:
       - 'apps/storefront/views.py'
       - 'apps/storefront/seo.py'
       - 'apps/storefront/seo_locales.py'
+      - 'apps/storefront/seo_editorial.py'
       - 'apps/catalog/services/public_eligibility.py'
       - 'tests/browser/seed-source-storefront-qa.py'
   workflow_dispatch:

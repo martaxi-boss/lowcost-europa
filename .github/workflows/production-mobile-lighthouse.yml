@@ -29,14 +29,17 @@ jobs:
           mkdir -p "$RUNNER_TEMP/lowcost-lighthouse" reports
           npm install --prefix "$RUNNER_TEMP/lowcost-lighthouse" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund lighthouse@13.6.0
           "$RUNNER_TEMP/lowcost-lighthouse/node_modules/.bin/lighthouse" --version
-      - name: Audit three production pages as mobile lab
+      - name: Audit home and five production categories as mobile lab
         shell: bash
         run: |
           set -euo pipefail
           lh="$RUNNER_TEMP/lowcost-lighthouse/node_modules/.bin/lighthouse"
-          for name in home hifu pressoterapia; do
+          for name in home cavitacao aquafacial hifu pressoterapia laser; do
             case "$name" in
               home) url='https://www.lowcost-europa.eu/pt/' ;;
+              cavitacao) url='https://www.lowcost-europa.eu/pt/products/cavitacao-rf-vacuum-corpo/' ;;
+              aquafacial) url='https://www.lowcost-europa.eu/pt/products/hydrodermoabrasao-aqua-facial-multifuncoes/' ;;
+              laser) url='https://www.lowcost-europa.eu/pt/products/diodo-laser-remocao-tatuagens-pigmentacao/' ;;
               hifu) url='https://www.lowcost-europa.eu/pt/products/hifu/' ;;
               pressoterapia) url='https://www.lowcost-europa.eu/pt/products/pressoterapia-vacuum-drenagem/' ;;
               *) exit 1 ;;
@@ -97,13 +100,13 @@ jobs:
               print(f'LOWCOST_MOBILE_LAB page={path.stem} scores={scores} metrics={timings} url={url}')
               results.append({'page': path.stem, 'url': url, 'scores': scores,
                               'lab_metrics': timings, 'is_crawlable': crawlable})
-          if len(results) != 3:
+          if len(results) != 6:
               raise SystemExit('LOWCOST_MOBILE_LAB_PAGE_COUNT_FAIL')
           output = {'checked_at_utc': datetime.now(timezone.utc).isoformat(),
                     'source': 'Lighthouse 13.6.0, mobile lab simulation, NOT field Core Web Vitals',
                     'pages': results}
           Path('reports/summary.json').write_text(json.dumps(output, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-          print('LOWCOST_MOBILE_LAB_BASELINE=PASS pages=3')
+          print('LOWCOST_MOBILE_LAB_BASELINE=PASS pages=6')
           PY
       - name: Upload reproducible Lighthouse reports
         if: always()

@@ -1,5 +1,10 @@
 # Lowcost Europa — Project State
 
+## Evolução SEO semanal — 11/12/2026
+
+- Manter o Core SEO existente e as cinco montras manuais, 23 URLs e ligações originais. Evolução proposta: contador privado por dia, motor, categoria e versão PT/ES; comparação entre duas janelas de sete dias apenas com histórico local suficiente, sem confundir pedidos com visitas, ranking ou vendas.
+- Refinar descrições comerciais PT sem alterar características de produtos nem copy ES; auditar as seis páginas principais em Lighthouse móvel. Sem novas APIs, serviços pagos, pixels ou OAuth. Ver [plano e salvaguardas](docs/operations/seo-growth-weekly-20261211.md). Esta nota não certifica instalação.
+
 ## Robustez das fotografias — 11/12/2026
 
 - A auditoria de todas as 90 imagens em 25 páginas identificou timeouts intermitentes no CDN `ae-pic-a1.aliexpress-media.com`, com resultados distintos por navegador; Firefox Windows carregou as 90. Não constitui prova de URL inválido nem autoriza substituir fotografias.

@@ -5,6 +5,7 @@ Current authority: [Project Constitution](../PROJECT_CONSTITUTION.md) → [Proje
 Current references:
 
 - [Architecture](ARQUITETURA-DO-SITE.md)
+- [Weekly SEO growth and privacy-first measurement](operations/seo-growth-weekly-20261211.md)
 - [Catalog constitution](catalog/CATALOG-CONSTITUTION.md)
 - [Five manual storefronts: publication, scoped hygiene and availability](operations/cavitation-manual-only-availability-20261109.md)
 - [Global hygiene and GitHub/VPS alignment evidence (01/12/2026)](operations/lowcost-hygiene-alignment-20261201.md)
