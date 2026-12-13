@@ -51,6 +51,48 @@ jobs:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: requirements/development.txt
+      - name: Validate active market with pinned independent Core-sites
+        run: |
+          set -euo pipefail
+          core_sha=e1a3d17e087bd173fd437aa62d9a1270fb3dcc87
+          core_dir="$(mktemp -d "$RUNNER_TEMP/lowcost-core-XXXXXX")"
+          trap 'rm -rf -- "$core_dir"' EXIT
+          git -C "$core_dir" init -q
+          git -C "$core_dir" fetch --quiet --no-tags --depth=1 https://github.com/martaxi-boss/Core-sites.git "$core_sha"
+          git -C "$core_dir" checkout --quiet --detach FETCH_HEAD
+          test "$(git -C "$core_dir" rev-parse HEAD)" = "$core_sha"
+          PYTHONPATH="$core_dir" PYTHONDONTWRITEBYTECODE=1 python - <<'PY'
+          import re
+          from growth_engine.profiles import load_config, editorial_in_scope
+          from growth_engine.planner import plan
+          from growth_engine.gsc import GscRow
+
+          sites = load_config("docs/operations/seo-market-profile.json")
+          assert len(sites) == 1
+          site = sites[0]
+          assert site["id"] == "lowcost-europa"
+          assert re.fullmatch(r"[a-z]{3}", site["gsc_country"])
+          active = site["editorial_path_prefixes"]
+          assert active == site["preferred_path_prefixes"]
+          assert set(active) <= set(site["locale_prefixes"])
+          home = site["home"]
+          eligible = home + active[0] + "products/synthetic/"
+          outside = home + "/products/synthetic/"
+          assert editorial_in_scope(eligible, site)
+          assert not editorial_in_scope(outside, site)
+          pages = [{"url": url, "title": "Synthetic", "incoming_links": 1,
+                    "outbound_internal": []} for url in (eligible, outside)]
+          audit = {"page_signals": pages, "growth_opportunities": pages,
+                   "findings": [{"level": "important", "url": outside,
+                                 "problem": "Synthetic", "recommendation": "Review"}]}
+          rows = [GscRow(eligible, "synthetic active", 0, 40, 9, site["gsc_country"]),
+                  GscRow(outside, "synthetic outside", 0, 900, 8, site["gsc_country"])]
+          growth = plan(audit, site, rows)
+          assert [b["url"] for b in growth["briefs"]] == [eligible]
+          assert any(t["url"] == outside and t["kind"] == "technical"
+                     for t in growth["priority_queue"])
+          print("LOWCOST_CORE_MARKET_PROFILE=PASS")
+          PY
       - name: Install dependencies
         run: pip install -r requirements/development.txt
       - name: Reject tracked runtime and browser QA residue
