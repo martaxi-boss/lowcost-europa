@@ -137,3 +137,7 @@ Failures preserve last-known-good data and create no empty observation.
 
 Management commands report safe logical-operation/HTTP-attempt/retry/429/5xx/transport/rate-limit counters. They do not log signed requests, APP_KEY, APP_SECRET, tracking-ID values or affiliate URLs.
 See `docs/integrations/ALIEXPRESS-API-SAFETY-001.md` for the implementation and validation record.
+
+## Explicit provider cooldown
+
+When HTTP 429 supplies Retry-After or an ApiCallLimit message supplies ban seconds, the client retains the full explicit delay. If the delay exceeds the local synchronous wait budget (ALIEXPRESS_MAX_RETRY_AFTER_SECONDS), or retries are exhausted, the operation aborts rather than retrying early. A provider deadline is stored in the shared secure runtime cadence sibling `.retry-until` under the existing operation lock; subsequent operations make no upstream call until it expires. This is runtime state, not a catalog change. Short retries still use the existing bounded policy. A provider quota may still occur; do not treat it as product unavailability. No extra upstream requests are required to test the mechanism.
