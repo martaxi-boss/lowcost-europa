@@ -1,5 +1,14 @@
 # Lowcost Europa — Project State
 
+## Mercado ativo Portugal — decisão do proprietário de 13/12/2026
+
+- Fase 1: investir SEO exclusivamente em Portugal. As seis rotas explícitas `/pt/` e `/pt/products/…` são o âmbito editorial; Search Console pesquisa Web, país Portugal (ISO alfa-3 `prt`), todos os dispositivos. A configuração externa do consumidor para o Core-sites é [seo-market-profile.json](docs/operations/seo-market-profile.json), compatível com Core-sites `e1a3d17e087bd173fd437aa62d9a1270fb3dcc87` ([PR #23](https://github.com/martaxi-boss/Core-sites/pull/23)).
+- Espanha permanece preparada e indexável, sem novos briefings/editoriais de crescimento nesta fase; restantes países europeus ficam para fases seguintes. Não iniciar uma nova fase automaticamente. A decisão de alargar depende de observações consistentes de ranking, impressões e cliques qualificados PT em janelas equivalentes de 7/28 dias e evidência comercial disponível (cliques de afiliado e vendas/comissões verificados separadamente).
+- Preservar todas as 23 URLs, canonicals, hreflang pt-PT/es-ES/x-default, idiomas, montras manuais, links e condições comerciais verificadas. A auditoria técnica continua integral. O perfil é um filtro do planeamento do Core, não um filtro nos resultados do Google; não alterar IP/robots/noindex, sitemap, domínio, catálogo, preços, tracking, DNS ou runtime. Não reenviar URLs inalteradas.
+- Usar a configuração na próxima execução do Core e exportações privadas do proprietário; sem Windsor.ai, novas APIs, serviços pagos, pixels ou OAuth. Não misturar impressões globais com métricas Portugal, não tratar ausência de dados como zero, não prometer ranking ou vendas. Próxima comparação após dados finalizados suficientes das melhorias de 13/12; rever ao fim de sete dias sem reescrever páginas por rotina.
+- Referência: [orientação geográfica Google Search Central](https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites). A versão pública pt-PT já está localizada; não desfazer a publicação comercial anterior por preferência de país.
+
+
 ## Evolução SEO semanal — 11/12/2026
 
 - Manter o Core SEO existente e as cinco montras manuais, 23 URLs e ligações originais. Evolução proposta: contador privado por dia, motor, categoria e versão PT/ES; comparação entre duas janelas de sete dias apenas com histórico local suficiente, sem confundir pedidos com visitas, ranking ou vendas.
