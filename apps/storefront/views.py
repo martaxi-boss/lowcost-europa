@@ -306,7 +306,7 @@ def home(request):
         **_seo_context(
             request,
             (
-                "Equipamentos de Estética Profissional em Portugal | Lowcost Europa"
+                "Equipamentos de Estética Profissional | Lowcost Europa"
                 if getattr(request, "LANGUAGE_CODE", "pt-pt") in {"pt", "pt-pt"}
                 else translate_ui(
                     "Lowcost Europa | Equipamentos de estética profissional",
@@ -315,9 +315,9 @@ def home(request):
             ),
             {
                 "pt-pt": (
-                    "Explore equipamentos de estética profissional em Portugal: "
+                    "Compare equipamentos de estética profissional em Portugal: "
                     "HIFU/EMS, cavitação, Aqua Facial, pressoterapia/Tecar e laser. "
-                    "Compare condições e entrega diretamente no vendedor."
+                    "Veja preços no vendedor."
                 ),
                 "es": (
                     "Explora equipos de estética profesional, precios observados "
