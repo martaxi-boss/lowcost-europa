@@ -1,0 +1,45 @@
+{
+  "sites": [
+    {
+      "id": "lowcost-europa",
+      "home": "https://www.lowcost-europa.eu",
+      "sitemap": "https://www.lowcost-europa.eu/sitemap.xml",
+      "max_pages": 100,
+      "sitemap_readiness": {
+        "text_sitemap": "https://www.lowcost-europa.eu/sitemap.txt",
+        "xml_aliases": [
+          "https://www.lowcost-europa.eu/sitemap-search.xml"
+        ],
+        "advertised_xml": "https://www.lowcost-europa.eu/sitemap-search.xml"
+      },
+      "focus_path_contains": [
+        "/products/"
+      ],
+      "category_path_prefixes": [
+        "/pt/products/"
+      ],
+      "preferred_path_prefixes": [
+        "/pt/"
+      ],
+      "editorial_path_prefixes": [
+        "/pt/"
+      ],
+      "locale_prefixes": {
+        "/pt/": "pt-PT",
+        "/es/": "es-ES"
+      },
+      "excluded_path_prefixes": [
+        "/admin/",
+        "/ops/",
+        "/painel/",
+        "/go/",
+        "/pesquisar/",
+        "/contactar/",
+        "/i18n/"
+      ],
+      "gsc_country": "prt",
+      "gsc_property": "sc-domain:lowcost-europa.eu",
+      "gsc_profile": "early_site"
+    }
+  ]
+}
