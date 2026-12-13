@@ -123,12 +123,12 @@ Operational defaults:
 - `ALIEXPRESS_MAX_CONSECUTIVE_429=3`
 - `ALIEXPRESS_LOCK_TIMEOUT_SECONDS=15`
 
-HTTP 429 honors valid Retry-After seconds or HTTP-date values, capped at the configured maximum. Without valid Retry-After, exponential backoff plus bounded jitter is used.
-Three consecutive 429 responses by default trigger `AliExpressRateLimitError`, a rate-limit circuit-breaker abort rather than a persistent cooldown.
+HTTP 429 honors valid Retry-After seconds or HTTP-date values; delays above the local synchronous wait budget are deferred without a premature retry. Without valid Retry-After, exponential backoff plus bounded jitter is used.
+Three consecutive 429 responses by default trigger `AliExpressRateLimitError`; when the provider supplies an explicit delay, the full remaining wait is shared across operations.
 The provider can also return its official `ApiCallLimit` signal inside a HTTP
 200 API error payload. It follows the same bounded retry and circuit-breaker
-policy; a documented `this ban will last N seconds` delay is honored up to the
-configured maximum. Other API errors still fail fast and are never disguised
+policy; a documented `this ban will last N seconds` delay is honored in full,
+deferring rather than retrying early when necessary. Other API errors still fail fast and are never disguised
 as product unavailability.
 Multi-product discovery and cohort observation explicitly propagate this exception so the entire batch stops; they do not continue to the next product.
 
@@ -137,3 +137,7 @@ Failures preserve last-known-good data and create no empty observation.
 
 Management commands report safe logical-operation/HTTP-attempt/retry/429/5xx/transport/rate-limit counters. They do not log signed requests, APP_KEY, APP_SECRET, tracking-ID values or affiliate URLs.
 See `docs/integrations/ALIEXPRESS-API-SAFETY-001.md` for the implementation and validation record.
+
+## Explicit provider cooldown
+
+When HTTP 429 supplies Retry-After or an ApiCallLimit message supplies ban seconds, the client retains the full explicit delay. If the delay exceeds the local synchronous wait budget (ALIEXPRESS_MAX_RETRY_AFTER_SECONDS), or retries are exhausted, the operation aborts rather than retrying early. A provider deadline is stored in the shared secure runtime cadence sibling `.retry-until` under the existing operation lock; subsequent operations make no upstream call until it expires. This is runtime state, not a catalog change. Short retries still use the existing bounded policy. A provider quota may still occur; do not treat it as product unavailability. No extra upstream requests are required to test the mechanism.

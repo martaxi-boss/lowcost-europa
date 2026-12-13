@@ -214,9 +214,10 @@ class SafetyClientTests(SimpleTestCase):
         self.assertEqual(client.last_call_metrics.api_rate_limits, 3)
         self.assertTrue(client.last_call_metrics.rate_limit_abort)
 
-    def test_retry_after_is_capped(self):
+    def test_long_retry_after_defers_without_early_retry(self):
         sleeps = []
         calls = 0
+        clock = {"now": 1000.0}
 
         def opener(*_a, **_k):
             nonlocal calls
@@ -225,10 +226,64 @@ class SafetyClientTests(SimpleTestCase):
                 raise http_error(429, 999)
             return FakeResponse()
 
-        self.make_client(opener, sleeper=sleeps.append, max_retry_after_seconds=5)._call(
-            "demo.method"
+        client = self.make_client(
+            opener, sleeper=sleeps.append, max_retry_after_seconds=5,
+            wall_clock=lambda: clock["now"],
         )
-        self.assertEqual(sleeps, [5.0])
+        with self.assertRaises(AliExpressRateLimitError):
+            client._call("demo.method")
+        self.assertEqual(calls, 1)
+        self.assertEqual(sleeps, [])
+        self.assertTrue(client.last_call_metrics.rate_limit_abort)
+        self.assertEqual(client.last_call_metrics.retries, 0)
+        # Another operation/client shares the same runtime deadline.
+        other = AliExpressClient(
+            client.config, opener=opener, sleeper=sleeps.append,
+            wall_clock=lambda: clock["now"],
+            lock_path=client._lock_path, cadence_path=client._cadence_path,
+        )
+        clock["now"] = 1998.0
+        with self.assertRaises(AliExpressRateLimitError):
+            other._call("demo.method")
+        self.assertEqual(other.last_call_metrics.attempts, 0)
+        self.assertEqual(calls, 1)
+        clock["now"] = 1999.0
+        other._call("demo.method")
+        self.assertEqual(calls, 2)
+
+    def test_long_api_ban_is_not_shortened(self):
+        sleeps = []
+        opener = Mock(return_value=FakeResponse(
+            '{"error_response":{"code":"ApiCallLimit",'
+            '"msg":"this ban will last 120 seconds"}}'
+        ))
+        client = self.make_client(opener, sleeper=sleeps.append, max_retry_after_seconds=5)
+        with self.assertRaises(AliExpressRateLimitError):
+            client._call("demo.method")
+        self.assertEqual(opener.call_count, 1)
+        self.assertEqual(sleeps, [])
+        self.assertEqual(Path(client._cooldown_path).read_text(), "1121.000000")
+        with self.assertRaises(AliExpressRateLimitError):
+            client._call("demo.method")
+        self.assertEqual(opener.call_count, 1)
+
+    def test_final_rate_limit_preserves_explicit_deadline(self):
+        opener = Mock(side_effect=http_error(429, 7))
+        client = self.make_client(opener, max_retries=0)
+        with self.assertRaises(AliExpressRateLimitError):
+            client._call("demo.method")
+        self.assertEqual(Path(client._cooldown_path).read_text(), "1007.000000")
+        with self.assertRaises(AliExpressRateLimitError):
+            client._call("demo.method")
+        self.assertEqual(opener.call_count, 1)
+
+    def test_invalid_shared_cooldown_fails_closed(self):
+        opener = Mock(return_value=FakeResponse())
+        client = self.make_client(opener)
+        Path(client._cooldown_path).write_text("nan")
+        with self.assertRaises(AliExpressRuntimeStateError):
+            client._call("demo.method")
+        opener.assert_not_called()
 
     def test_5xx_retries_are_limited(self):
         for status in (500, 502, 503, 504):

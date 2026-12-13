@@ -2,6 +2,7 @@ import errno
 import fcntl
 import json
 import logging
+import math
 import os
 import random
 import re
@@ -151,6 +152,7 @@ class AliExpressClient:
         self._jitter_source = jitter_source
         self._lock_path = lock_path
         self._cadence_path = cadence_path
+        self._cooldown_path = cadence_path + ".retry-until"
         self.last_call_metrics = AliExpressCallMetrics()
         self.execution_metrics = AliExpressCallMetrics()
 
@@ -225,15 +227,39 @@ class AliExpressClient:
                 delay = dt.timestamp() - self._wall_clock()
             except (TypeError, ValueError, OverflowError):
                 return None
-        if delay < 0:
-            delay = 0.0
-        capped = min(delay, self.config.max_retry_after_seconds)
-        if delay > capped:
-            logger.warning(
-                "AliExpress retry_after capped retry_after_seconds=%.3f",
-                capped,
-            )
-        return capped
+        if not math.isfinite(delay):
+            return None
+        return max(delay, 0.0)
+
+    def _provider_cooldown_remaining(self) -> float:
+        """Read shared provider deadline under the existing operation lock."""
+        try:
+            fd = _secure_state_open(self._cooldown_path, os.O_RDONLY)
+            with os.fdopen(fd, encoding="utf-8") as handle:
+                deadline = float(handle.read().strip())
+        except FileNotFoundError:
+            return 0.0
+        except (OSError, ValueError) as exc:
+            raise AliExpressRuntimeStateError("AliExpress cooldown state unavailable") from exc
+        if not math.isfinite(deadline) or deadline < 0:
+            raise AliExpressRuntimeStateError("AliExpress cooldown state invalid")
+        return max(deadline - self._wall_clock(), 0.0)
+
+    def _defer_provider_retry(self, delay: float | None) -> None:
+        """Persist the full explicit wait when abandoning an operation."""
+        if delay is None or delay <= 0:
+            return
+        deadline = self._wall_clock() + delay
+        if not math.isfinite(deadline):
+            raise AliExpressRuntimeStateError("AliExpress cooldown deadline invalid")
+        try:
+            fd = _secure_state_open(self._cooldown_path, os.O_WRONLY | os.O_CREAT)
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(f"{deadline:.6f}")
+                handle.truncate()
+        except OSError as exc:
+            raise AliExpressRuntimeStateError("AliExpress cooldown state unavailable") from exc
+        logger.warning("AliExpress provider cooldown deferred retry_after_seconds=%.3f", delay)
 
     def _backoff_seconds(self, retry_number: int) -> float:
         base = self.config.backoff_base_seconds * (2 ** (retry_number - 1))
@@ -251,7 +277,8 @@ class AliExpressClient:
         match = re.search(r"ban will last\s+([0-9]+)\s+seconds?", str(exc), re.IGNORECASE)
         if not match:
             return None
-        return min(float(match.group(1)) + 1.0, self.config.max_retry_after_seconds)
+        delay = float(match.group(1)) + 1.0
+        return delay if math.isfinite(delay) else None
 
     def _call(self, method: str, business_params: dict[str, object] | None = None) -> dict:
         metrics = AliExpressCallMetrics(logical_operations=1)
@@ -268,6 +295,9 @@ class AliExpressClient:
         try:
             with operation_lock:
                 metrics.lock_wait_ms = operation_lock.wait_ms
+                if self._provider_cooldown_remaining() > 0:
+                    metrics.rate_limit_abort = True
+                    raise AliExpressRateLimitError("AliExpress provider cooldown active")
                 for attempt in range(1, attempts + 1):
                     self._pace()
                     req = self._build_request(method, business_params)
@@ -293,15 +323,18 @@ class AliExpressClient:
                             raise
                         metrics.api_rate_limits += 1
                         consecutive_429 += 1
+                        retry_after = self._api_rate_limit_seconds(exc)
                         if (
                             consecutive_429 >= self.config.max_consecutive_429
                             or attempt >= attempts
+                            or (retry_after is not None
+                                and retry_after > self.config.max_retry_after_seconds)
                         ):
                             metrics.rate_limit_abort = True
+                            self._defer_provider_retry(retry_after)
                             raise AliExpressRateLimitError(
                                 "AliExpress API rate limit reached"
                             ) from exc
-                        retry_after = self._api_rate_limit_seconds(exc)
                         delay = self._sleep_before_retry(attempt, retry_after)
                         metrics.retries += 1
                         logger.warning(
@@ -320,15 +353,18 @@ class AliExpressClient:
                         if status == 429:
                             metrics.http_429 += 1
                             consecutive_429 += 1
+                            retry_after = self._retry_after_seconds(exc)
                             if (
                                 consecutive_429 >= self.config.max_consecutive_429
                                 or attempt >= attempts
+                                or (retry_after is not None
+                                    and retry_after > self.config.max_retry_after_seconds)
                             ):
                                 metrics.rate_limit_abort = True
+                                self._defer_provider_retry(retry_after)
                                 raise AliExpressRateLimitError(
                                     "AliExpress rate limit reached"
                                 ) from exc
-                            retry_after = self._retry_after_seconds(exc)
                             delay = self._sleep_before_retry(attempt, retry_after)
                             metrics.retries += 1
                             logger.warning(
