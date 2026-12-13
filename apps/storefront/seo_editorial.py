@@ -150,10 +150,10 @@ PT_BUYING_QUESTIONS = {
             "por si só o conteúdo da embalagem.",
         ),
         (
-            "Que custos de utilização devo comparar além do preço inicial?",
-            "Confirme o tipo e a frequência de substituição de ponteiras e outros "
-            "consumíveis, as instruções de higienização e a disponibilidade de "
-            "componentes compatíveis com o modelo concreto.",
+            "Como comparar o preço total de máquinas Aqua Facial?",
+            "Compare a mesma configuração, as ponteiras incluídas e a reposição "
+            "de consumíveis. Confirme a higienização indicada no manual, os "
+            "componentes compatíveis e o custo final de entrega no vendedor.",
         ),
         (
             "Como verificar se a oferta Aqua Facial serve para comprar em Portugal?",
@@ -191,10 +191,10 @@ PT_BUYING_QUESTIONS = {
             "do equipamento concreto.",
         ),
         (
-            "Que acessórios devo comparar num equipamento HIFU ou EMS?",
-            "Num equipamento HIFU, confirme os cartuchos e as referências "
-            "compatíveis. Num EMS, verifique os aplicadores e componentes "
-            "fornecidos, a reposição, a manutenção e o custo total informado.",
+            "Como comparar preços de máquinas HIFU e equipamentos EMS?",
+            "Compare modelos com a mesma tecnologia e configuração. Num HIFU, "
+            "confirme cartuchos incluídos e reposição; num EMS, os aplicadores "
+            "e componentes. Considere manutenção, assistência e o preço final.",
         ),
         (
             "Que condições devo confirmar antes de comprar HIFU ou EMS em Portugal?",
@@ -256,11 +256,10 @@ ES_CATEGORY_GUIDES = {
         ),
     },
     "hydrodermoabrasao-aqua-facial-multifuncoes": {
-        "title": "Hidrodermoabrasión y Aqua Facial | Lowcost Europa",
+        "title": "Máquinas de Hidrodermoabrasión y Aqua Facial | Lowcost Europa",
         "description": (
-            "Explora equipos Aqua Facial e hidrodermoabrasión. Compara cabezales, "
-            "consumibles, limpieza y asistencia antes de consultar la oferta del "
-            "socio."
+            "Compara máquinas de hidrodermoabrasión y Aqua Facial: precios "
+            "observados, cabezales, consumibles y condiciones del vendedor."
         ),
         "heading": "Qué comprobar en un equipo Aqua Facial",
         "intro": (
@@ -279,9 +278,9 @@ ES_CATEGORY_GUIDES = {
                 "mantenimiento y sustitución de componentes del modelo concreto."
             ),
             (
-                "Compatibilidad: compara las referencias de los accesorios, las "
-                "condiciones de asistencia y los costes totales indicados por el "
-                "vendedor."
+                "Coste total: compara la misma configuración y las referencias de "
+                "accesorios. Revisa consumibles, asistencia y precio final de "
+                "entrega para tu código postal con el vendedor."
             ),
         ),
     },
@@ -316,11 +315,10 @@ ES_CATEGORY_GUIDES = {
         ),
     },
     "hifu": {
-        "title": "HIFU Profesional: Máquinas y Guía | Lowcost Europa",
+        "title": "Máquinas HIFU Profesionales | Lowcost Europa",
         "description": (
-            "Compara equipos HIFU profesionales: cartuchos, documentación, "
-            "asistencia y precios observados. Confirma los detalles de cada modelo "
-            "con el socio."
+            "Compara precios observados de máquinas HIFU profesionales. "
+            "Revisa cartuchos, documentación y condiciones de entrega para España."
         ),
         "heading": "Cómo evaluar una máquina HIFU profesional",
         "intro": (
@@ -338,8 +336,9 @@ ES_CATEGORY_GUIDES = {
                 "formación y las condiciones de mantenimiento antes de elegir."
             ),
             (
-                "Condiciones reales: consulta directamente con el socio el precio "
-                "final, la garantía, la disponibilidad y la entrega para España."
+                "Precio final: compara la misma variante y los cartuchos incluidos. "
+                "Confirma impuestos, garantía, disponibilidad y entrega para tu "
+                "código postal en España directamente con el vendedor."
             ),
         ),
     },

@@ -178,9 +178,11 @@ class PortugueseSeoGuideTests(TestCase):
         self.assertEqual(root.status_code, 200)
         self.assertEqual(
             pt.context["page_title"],
-            "Equipamentos de Estética Profissional em Portugal | Lowcost Europa",
+            "Equipamentos de Estética Profissional | Lowcost Europa",
         )
         self.assertIn("em Portugal", pt.context["meta_description"])
+        self.assertLessEqual(len(pt.context["page_title"]), 60)
+        self.assertLessEqual(len(pt.context["meta_description"]), 160)
         self.assertContains(
             pt, '<link rel="canonical" href="https://www.example.test/pt/">'
         )
@@ -217,3 +219,21 @@ class PortugueseSeoGuideTests(TestCase):
                 self.assertEqual(response.context["canonical_url"], f"{BASE}/pt/products/{slug}/")
                 self.assertContains(response, 'hreflang="es-ES"')
         self.assertEqual(self.get_page("/sitemap.xml").content.count(b"<loc>"), 23)
+
+    def test_commercial_price_guidance_is_localized_and_factual(self):
+        for slug, term in (
+            ("hifu", "máquinas HIFU"),
+            ("hydrodermoabrasao-aqua-facial-multifuncoes", "máquinas de hidrodermoabrasión"),
+        ):
+            with self.subTest(slug=slug):
+                pt = self.get_page(f"/pt/products/{slug}/")
+                es = self.get_page(f"/es/products/{slug}/")
+                self.assertEqual(pt.status_code, 200)
+                self.assertEqual(es.status_code, 200)
+                self.assertIn(term, es.context["meta_description"])
+                self.assertIn("precios observados", es.context["meta_description"])
+                self.assertLessEqual(len(es.context["meta_description"]), 160)
+                self.assertContains(es, "código postal")
+                self.assertContains(pt, "Como comparar")
+                self.assertNotContains(pt, "código postal en España")
+                self.assertEqual(es.context["canonical_url"], f"{BASE}/es/products/{slug}/")
