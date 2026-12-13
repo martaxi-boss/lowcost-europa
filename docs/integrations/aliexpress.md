@@ -127,8 +127,8 @@ HTTP 429 honors valid Retry-After seconds or HTTP-date values; delays above the 
 Three consecutive 429 responses by default trigger `AliExpressRateLimitError`; when the provider supplies an explicit delay, the full remaining wait is shared across operations.
 The provider can also return its official `ApiCallLimit` signal inside a HTTP
 200 API error payload. It follows the same bounded retry and circuit-breaker
-policy; a documented `this ban will last N seconds` delay is honored up to the
-configured maximum. Other API errors still fail fast and are never disguised
+policy; a documented `this ban will last N seconds` delay is honored in full,
+deferring rather than retrying early when necessary. Other API errors still fail fast and are never disguised
 as product unavailability.
 Multi-product discovery and cohort observation explicitly propagate this exception so the entire batch stops; they do not continue to the next product.
 
