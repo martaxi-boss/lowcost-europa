@@ -43,6 +43,8 @@ async function main() {
 
       let res = await page.goto(origin + "/", { waitUntil: "networkidle" });
       assert.equal(res.status(), 200);
+      assert.equal(res.headers()["content-security-policy"], "base-uri 'self'; object-src 'none'; frame-ancestors 'none'");
+      assert.equal(res.headers()["permissions-policy"], "camera=(), microphone=(), geolocation=()");
       await verify(page, "home", width);
       assert.equal(await page.locator(".product-card").count(), 5);
       const cardMetrics = await page.locator(".section--surface .card-grid").evaluate(
@@ -68,6 +70,8 @@ async function main() {
       res = await page.goto(origin + "/products/hifu-profissional/",
         { waitUntil: "networkidle" });
       assert.equal(res.status(), 200);
+      assert.equal(res.headers()["content-security-policy"], "base-uri 'self'; object-src 'none'; frame-ancestors 'none'");
+      assert.equal(res.headers()["permissions-policy"], "camera=(), microphone=(), geolocation=()");
       await verify(page, "detail", width);
       assert.equal(await page.locator("[data-offer-card]").count(), 4);
       const mainLink = page.locator('.offer-cta a[href^="/go/"]').first();
@@ -174,6 +178,8 @@ async function main() {
       res = await page.goto(origin + "/pesquisar/?q=hifu",
         { waitUntil: "networkidle" });
       assert.equal(res.status(), 200);
+      assert.equal(res.headers()["content-security-policy"], "base-uri 'self'; object-src 'none'; frame-ancestors 'none'");
+      assert.equal(res.headers()["permissions-policy"], "camera=(), microphone=(), geolocation=()");
       await verify(page, "search", width);
       assert.match(await page.locator("main").innerText(), /HIFU profissional/i);
       assert.equal(errors.length, 0, "JavaScript errors @" + width + ": " + errors.join("; "));
@@ -205,6 +211,8 @@ async function main() {
       page.on("pageerror", e => pageErrors.push(e.message));
       let res = await page.goto(origin + "/", { waitUntil: "networkidle" });
       assert.equal(res.status(), 200);
+      assert.equal(res.headers()["content-security-policy"], "base-uri 'self'; object-src 'none'; frame-ancestors 'none'");
+      assert.equal(res.headers()["permissions-policy"], "camera=(), microphone=(), geolocation=()");
       await verify(page, "language:" + code, 390);
       assert.equal(await page.locator("html").getAttribute("lang"), code);
       assert.match(await page.locator("main h1").innerText(), heading);

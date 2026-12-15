@@ -54,7 +54,7 @@ jobs:
       - name: Validate active market with pinned independent Core-sites
         run: |
           set -euo pipefail
-          core_sha=e1a3d17e087bd173fd437aa62d9a1270fb3dcc87
+          core_sha=13b2410f8d3f5639f0b0a816728c88a63bea0e53
           core_dir="$(mktemp -d "$RUNNER_TEMP/lowcost-core-XXXXXX")"
           trap 'rm -rf -- "$core_dir"' EXIT
           git -C "$core_dir" init -q
@@ -66,11 +66,14 @@ jobs:
           from growth_engine.profiles import load_config, editorial_in_scope
           from growth_engine.planner import plan
           from growth_engine.gsc import GscRow
+          from growth_engine.operational_checks import evaluate_response_headers
 
           sites = load_config("docs/operations/seo-market-profile.json")
           assert len(sites) == 1
           site = sites[0]
           assert site["id"] == "lowcost-europa"
+          assert site["live_qa"]["response_header_audit"] is True
+          assert evaluate_response_headers({})["headers"]["content-security-policy"] == "missing"
           assert re.fullmatch(r"[a-z]{3}", site["gsc_country"])
           active = site["editorial_path_prefixes"]
           assert active == site["preferred_path_prefixes"]

@@ -72,6 +72,10 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
+DOCUMENT_SECURITY_BASELINE = {
+    "Content-Security-Policy": "base-uri 'self'; object-src 'none'; frame-ancestors 'none'",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+}
 DOCUMENT_SECURITY_HEADERS = {}
 
 ROOT_URLCONF = "config.urls"

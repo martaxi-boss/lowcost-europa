@@ -1,5 +1,5 @@
 from .base import *  # noqa: F403
-from .base import env_bool, env_int, env_list
+from .base import DOCUMENT_SECURITY_BASELINE, env_bool, env_int, env_list
 
 DEBUG = False
 
@@ -26,7 +26,4 @@ X_FRAME_OPTIONS = "DENY"
 
 # Compatible baseline, not a full script policy. Do not restrict scripts, styles,
 # product images, API calls or external affiliate navigation without browser QA.
-DOCUMENT_SECURITY_HEADERS = {
-    "Content-Security-Policy": "base-uri 'self'; object-src 'none'; frame-ancestors 'none'",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-}
+DOCUMENT_SECURITY_HEADERS = DOCUMENT_SECURITY_BASELINE
