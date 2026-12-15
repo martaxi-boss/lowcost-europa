@@ -256,7 +256,9 @@ def summarize_logs(directory, *, now=None):
     return {
         "schema": 3,
         "search_trend": {
-            "retention_reaches_window_start": bool(earliest_retained and earliest_retained <= start),
+            "retention_reaches_window_start": bool(
+                earliest_retained and earliest_retained <= start
+            ),
             "comparison_available": bool(
                 earliest_retained and earliest_retained <= previous_start
             ),

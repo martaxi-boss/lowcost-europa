@@ -138,7 +138,8 @@ class ReferralSummaryTests(SimpleTestCase):
             self.assertIsNone(read["trend"]["comparison"][0]["previous"])
             del report["search_trend"]["retention_reaches_window_start"]
             write_report(report, output)
-            self.assertIsNone(read_private_report(output, now=now)["trend"]["retention_reaches_window_start"])
+            legacy = read_private_report(output, now=now)
+            self.assertIsNone(legacy["trend"]["retention_reaches_window_start"])
             report["search_trend"]["retention_reaches_window_start"] = "false"
             write_report(report, output)
             self.assertIsNone(read_private_report(output, now=now))
