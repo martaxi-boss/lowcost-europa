@@ -60,6 +60,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.middleware.DocumentSecurityHeadersMiddleware",
     "apps.catalog.middleware.OwnerPanelPrivacyHeadersMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "apps.storefront.geo_locale.EuropeCountryLocaleMiddleware",
@@ -70,6 +71,8 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+DOCUMENT_SECURITY_HEADERS = {}
 
 ROOT_URLCONF = "config.urls"
 TEMPLATES = [

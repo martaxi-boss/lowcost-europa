@@ -41,3 +41,7 @@ The offsite snapshot contains the local daily backup directory and `/etc/lowcost
 A daily health timer runs at 05:15 UTC and requires both a <=36h success marker and a <=36h matching offsite snapshot before running `restic check`. The restore drill is manual: it restores files into a temporary root-only directory, creates a uniquely named PostgreSQL temporary database, performs a real `pg_restore`, validates migrations/core catalog readability, drops only that temporary database and removes the temporary directory.
 
 Runtime installation/enabling of these new units is performed only after the corresponding implementation has been audited and merged.
+
+## Private local referrer aggregation
+
+The owner-approved hourly local timer refreshes the existing private JSON report independently of GitHub-hosted schedule delays. It reads only the existing dedicated Nginx log, uses the existing deployment lock, writes a verified staged report atomically, and never invokes the merchant or analytics providers. The app account retains read access only to the same sanitized report. Root is needed to read the dedicated rotated Nginx log; the unit has a read-only system, restricted writable paths and no network. GitHub Actions remains the deployment and independent public canary mechanism. Validate real systemd runs and report freshness, not just installation. Never publish private metrics in workflow logs.

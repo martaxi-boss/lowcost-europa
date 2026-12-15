@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh private local search referral report hourly
+
+[Timer]
+OnCalendar=*-*-* *:23:00
+OnBootSec=5min
+Persistent=true
+Unit=lowcost-europa-search-referrers.service
+
+[Install]
+WantedBy=timers.target

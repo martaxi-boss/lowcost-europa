@@ -110,6 +110,7 @@ class ReferralSummaryTests(SimpleTestCase):
             self.assertEqual(read["total"], 3)
             trend = read["trend"]
             self.assertTrue(trend["comparison_available"])
+            self.assertTrue(trend["retention_reaches_window_start"])
             self.assertEqual(trend["comparison"][0]["previous"], 1)
             self.assertEqual(trend["comparison"][0]["current"], 2)
             self.assertEqual(sum(row["total"] for row in trend["daily"]), 3)
@@ -133,7 +134,15 @@ class ReferralSummaryTests(SimpleTestCase):
             write_report(report, output)
             read = read_private_report(output, now=now)
             self.assertFalse(read["trend"]["comparison_available"])
+            self.assertFalse(read["trend"]["retention_reaches_window_start"])
             self.assertIsNone(read["trend"]["comparison"][0]["previous"])
+            del report["search_trend"]["retention_reaches_window_start"]
+            write_report(report, output)
+            self.assertIsNone(read_private_report(output, now=now)["trend"]["retention_reaches_window_start"])
+            report["search_trend"]["retention_reaches_window_start"] = "false"
+            write_report(report, output)
+            self.assertIsNone(read_private_report(output, now=now))
+            report["search_trend"]["retention_reaches_window_start"] = False
             report["search_trend"]["landings"][0]["locales"]["pt"] = 1
             write_report(report, output)
             self.assertIsNone(read_private_report(output, now=now))

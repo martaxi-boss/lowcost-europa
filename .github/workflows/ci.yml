@@ -141,6 +141,8 @@ jobs:
           node-version: '22'
       - name: Check product image script syntax
         run: node --check apps/storefront/static/storefront/product-images.js
+      - name: Validate private aggregation script syntax
+        run: bash -n deploy/scripts/refresh-search-referrers.sh
       - name: Product image regression tests
         run: node --test tests/js/product-images.test.cjs
       - name: Catalog explorer JavaScript syntax

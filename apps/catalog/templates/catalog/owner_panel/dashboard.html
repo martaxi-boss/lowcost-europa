@@ -122,6 +122,7 @@
     <p class="analytics-section-subtitle">Pedidos identificados nos registos locais. Não medem impressões, posições ou visitantes únicos.</p>
     {% if search_referrers.trend %}
       {% if not search_referrers_recent %}<p class="analytics-note">Recolha atrasada; comparação referente à última leitura.</p>{% endif %}
+      {% if search_referrers.trend.retention_reaches_window_start == False %}<p class="analytics-note">Histórico parcial no período atual: o registo mais antigo disponível não chega ao início dos sete dias. Os totais não representam um período completo.</p>{% elif search_referrers.trend.retention_reaches_window_start == None %}<p class="analytics-note">Cobertura do início do período ainda não confirmada; aguarda nova recolha.</p>{% else %}<p class="analytics-note">Existe histórico até ao início do período; isto não prova ausência de lacunas nos registos.</p>{% endif %}
       {% if not search_referrers.trend.comparison_available %}<p class="analytics-note">Histórico local insuficiente para comparar os dois períodos de sete dias.</p>{% endif %}
       <div class="commercial-table-wrap" role="region" aria-label="Comparação por motor" tabindex="0">
         <table class="commercial-table engine-table">
