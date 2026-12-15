@@ -1,5 +1,6 @@
 import logging
 
+from django.conf import settings
 from django.http import HttpResponse
 from django.utils.deprecation import MiddlewareMixin
 
@@ -89,4 +90,15 @@ class PrivateLoginRateLimitMiddleware(MiddlewareMixin):
             logger.error("Private login limiter update failed endpoint=%s", endpoint)
             return self._limiter_unavailable()
 
+        return response
+
+
+class DocumentSecurityHeadersMiddleware(MiddlewareMixin):
+    """Set a reversible baseline for HTML without restricting shop resources."""
+
+    def process_response(self, request, response):
+        content_type = response.get("Content-Type", "").split(";", 1)[0].strip().lower()
+        if content_type == "text/html":
+            for name, value in settings.DOCUMENT_SECURITY_HEADERS.items():
+                response.setdefault(name, value)
         return response

@@ -32,6 +32,12 @@ assert settings.SECURE_HSTS_SECONDS == 0
         script += """
 assert settings.SECURE_HSTS_INCLUDE_SUBDOMAINS is False
 assert settings.SECURE_HSTS_PRELOAD is False
+assert settings.DOCUMENT_SECURITY_HEADERS['Content-Security-Policy'] == (
+    "base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
+)
+assert settings.DOCUMENT_SECURITY_HEADERS['Permissions-Policy'] == (
+    'camera=(), microphone=(), geolocation=()'
+)
 """
         result = self._run_settings_probe(
             script,

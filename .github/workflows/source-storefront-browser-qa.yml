@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/source-storefront-browser-qa.yml'
+      - 'apps/core/middleware.py'
+      - 'config/settings/**'
       - 'apps/storefront/templates/**'
       - 'apps/storefront/static/**'
       - 'tests/browser/source-storefront-qa.cjs'
@@ -20,6 +22,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/source-storefront-browser-qa.yml'
+      - 'apps/core/middleware.py'
+      - 'config/settings/**'
       - 'apps/storefront/templates/**'
       - 'apps/storefront/static/**'
       - 'tests/browser/source-storefront-qa.cjs'
@@ -62,6 +66,7 @@ jobs:
       DJANGO_SETTINGS_MODULE: config.settings.test
       DJANGO_SECRET_KEY: synthetic-browser-ci-key
       DJANGO_DEBUG: 'true'
+      DJANGO_TEST_DOCUMENT_HEADERS: 'true'
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
       POSTGRES_DB: lowcost_europa_ci
       POSTGRES_USER: lowcost_europa_ci

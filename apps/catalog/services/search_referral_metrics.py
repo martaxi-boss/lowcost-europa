@@ -256,6 +256,9 @@ def summarize_logs(directory, *, now=None):
     return {
         "schema": 3,
         "search_trend": {
+            "retention_reaches_window_start": bool(
+                earliest_retained and earliest_retained <= start
+            ),
             "comparison_available": bool(
                 earliest_retained and earliest_retained <= previous_start
             ),
@@ -361,7 +364,14 @@ def _validated_trend(data, checked, rows):
         landing_rows.append({"key": key, **counts, "total": sum(counts.values())})
     if sum(row["total"] for row in landing_rows) != sum(rows.values()):
         raise ValueError("trend_landing_sum_mismatch")
+    # Old schema-3 reports did not record current-window retention. Unknown
+    # must stay unknown until a fresh report is generated.
+    retention = trend.get("retention_reaches_window_start")
+    if retention is not None and type(retention) is not bool:
+        raise ValueError("invalid_retention_evidence")
     available = trend.get("comparison_available")
+    if available is True and retention is False:
+        raise ValueError("inconsistent_retention_evidence")
     previous = trend.get("previous_engines")
     if type(available) is not bool or (not available and previous is not None):
         raise ValueError("invalid_comparison_state")
@@ -370,6 +380,7 @@ def _validated_trend(data, checked, rows):
         "daily": daily_rows,
         "landings": landing_rows,
         "comparison_available": available,
+        "retention_reaches_window_start": retention,
         "comparison": [
             {
                 "name": key, "current": rows[key],

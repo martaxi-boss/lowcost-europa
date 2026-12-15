@@ -39,7 +39,10 @@
       ],
       "gsc_country": "prt",
       "gsc_property": "sc-domain:lowcost-europa.eu",
-      "gsc_profile": "early_site"
+      "gsc_profile": "early_site",
+      "live_qa": {
+        "response_header_audit": true
+      }
     }
   ]
 }
