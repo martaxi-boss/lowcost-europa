@@ -85,12 +85,12 @@
       <h2 id="guias-portugal">Compare as categorias com procura mais específica.</h2>
     </div>
     {% if families %}
-      <nav class="family-index family-index--compact" aria-label="Guias de comparação para Portugal">
+      <nav class="hero-cta-row" aria-label="Guias de comparação para Portugal">
         {% for family in families %}
           {% if family.slug == "hifu" %}
-            <a href="{% family_seo_url family %}"><span class="family-index__number">HIFU</span><span>Máquinas HIFU e EMS: preços, cartuchos e assistência</span><span aria-hidden="true">→</span></a>
+            <a class="button" href="{% family_seo_url family %}">Máquinas HIFU e EMS: preços, cartuchos e assistência <span aria-hidden="true">→</span></a>
           {% elif family.slug == "hydrodermoabrasao-aqua-facial-multifuncoes" %}
-            <a href="{% family_seo_url family %}"><span class="family-index__number">AQUA</span><span>Aqua Facial e hidrodermoabrasão: consumíveis e custo total</span><span aria-hidden="true">→</span></a>
+            <a class="button" href="{% family_seo_url family %}">Aqua Facial e hidrodermoabrasão: consumíveis e custo total <span aria-hidden="true">→</span></a>
           {% endif %}
         {% endfor %}
       </nav>
