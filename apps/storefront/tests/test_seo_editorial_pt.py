@@ -86,6 +86,32 @@ class PortugueseSeoGuideTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertEqual(page.context["canonical_url"], BASE + "/products/hifu/")
         self.assertIn("HIFU", page.context["page_title"])
+        for retired_path in (
+            "depilacao-laser-triple-wave",
+            "remocao-tatuagens-pigmentacao",
+            "/pesquisar/",
+            "/painel/",
+        ):
+            self.assertNotIn(retired_path, sitemap.content.decode())
+
+    def test_portugal_home_links_priority_guides_without_new_or_old_paths(self):
+        pt = self.get_page("/pt/")
+        es = self.get_page("/es/")
+        self.assertContains(pt, 'id="guias-portugal"')
+        self.assertContains(
+            pt,
+            'href="/pt/products/hifu/"',
+        )
+        self.assertContains(
+            pt,
+            'href="/pt/products/hydrodermoabrasao-aqua-facial-multifuncoes/"',
+        )
+        self.assertContains(pt, "preços, cartuchos e assistência")
+        self.assertContains(pt, "consumíveis e custo total")
+        self.assertNotContains(es, 'id="guias-portugal"')
+        self.assertNotContains(es, "Guias para Portugal")
+        sitemap = self.get_page("/sitemap.xml")
+        self.assertEqual(sitemap.content.count(b"<loc>"), 23)
 
     def test_spanish_guides_are_distinct_and_keep_market_and_url_boundaries(self):
         self.assertEqual(set(ES_CATEGORY_GUIDES), set(FAMILIES))
@@ -150,7 +176,10 @@ class PortugueseSeoGuideTests(TestCase):
         pt_category = self.get_page("/pt/products/hifu/")
         self.assertIn("HIFU e EMS", pt_category.context["page_title"])
         self.assertIn("EMS", pt_category.context["meta_description"])
-        self.assertContains(pt_category, "HIFU e EMS: como comparar tecnologias diferentes")
+        self.assertContains(
+            pt_category,
+            "Máquinas HIFU e EMS: diferenças, preços e custos a confirmar",
+        )
         questions = PT_BUYING_QUESTIONS["hifu"]
         self.assertEqual(len(questions), 3)
         self.assertIn("HIFU", questions[0][0])

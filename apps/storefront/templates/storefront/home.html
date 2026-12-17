@@ -77,6 +77,28 @@
   </div>
 </section>
 
+{% if request.LANGUAGE_CODE == "pt-pt" or request.LANGUAGE_CODE == "pt" %}
+<section class="section section--compact" aria-labelledby="guias-portugal">
+  <div class="container">
+    <div class="family-navigation-heading">
+      <p class="eyebrow">Guias para Portugal</p>
+      <h2 id="guias-portugal">Compare as categorias com procura mais específica.</h2>
+    </div>
+    {% if families %}
+      <nav class="family-index family-index--compact" aria-label="Guias de comparação para Portugal">
+        {% for family in families %}
+          {% if family.slug == "hifu" %}
+            <a href="{% family_seo_url family %}"><span class="family-index__number">HIFU</span><span>Máquinas HIFU e EMS: preços, cartuchos e assistência</span><span aria-hidden="true">→</span></a>
+          {% elif family.slug == "hydrodermoabrasao-aqua-facial-multifuncoes" %}
+            <a href="{% family_seo_url family %}"><span class="family-index__number">AQUA</span><span>Aqua Facial e hidrodermoabrasão: consumíveis e custo total</span><span aria-hidden="true">→</span></a>
+          {% endif %}
+        {% endfor %}
+      </nav>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
 <section class="section section--surface">
   <div class="container">
     <div class="section-heading section-heading--split">
