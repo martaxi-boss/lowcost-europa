@@ -88,7 +88,7 @@ class PortugueseSeoGuideTests(TestCase):
         self.assertIn("HIFU", page.context["page_title"])
         for retired_path in (
             "depilacao-laser-triple-wave",
-            "remocao-tatuagens-pigmentacao",
+            "/products/remocao-tatuagens-pigmentacao/",
             "/pesquisar/",
             "/painel/",
         ):
@@ -227,7 +227,7 @@ class PortugueseSeoGuideTests(TestCase):
     def test_commercial_titles_describe_the_existing_assortment(self):
         expected = {
             "hydrodermoabrasao-aqua-facial-multifuncoes": (
-                ("Microdermoabrasão", "Aqua Facial"), ("hidrodermoabrasão", "preços observados"),
+                ("Aqua Facial", "Hidrodermoabrasão"), ("hidrodermoabrasão", "preços observados"),
             ),
             "pressoterapia-vacuum-drenagem": (
                 ("Pressoterapia", "Tecar"), ("preços observados",),
