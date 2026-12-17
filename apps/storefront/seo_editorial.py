@@ -29,12 +29,12 @@ PT_CATEGORY_GUIDES = {
         ),
     },
     "hydrodermoabrasao-aqua-facial-multifuncoes": {
-        "title": "Microdermoabrasão e Aqua Facial | Lowcost Europa",
+        "title": "Máquinas Aqua Facial e Hidrodermoabrasão | Lowcost Europa",
         "description": (
-            "Compare máquinas de microdermoabrasão, hidrodermoabrasão e Aqua Facial. "
-            "Consulte preços observados, ponteiras, consumíveis e condições do vendedor."
+            "Compare preços observados de máquinas Aqua Facial e hidrodermoabrasão "
+            "em Portugal. Verifique ponteiras, consumíveis, assistência e custo final."
         ),
-        "heading": "O que verificar num equipamento Aqua Facial",
+        "heading": "Máquinas Aqua Facial e hidrodermoabrasão: o que comparar",
         "intro": (
             "Os anúncios de hidrodermoabrasão, Aqua Facial e multifunções "
             "podem incluir acessórios diferentes. A designação comercial, "
@@ -71,12 +71,12 @@ PT_CATEGORY_GUIDES = {
         ),
     },
     "hifu": {
-        "title": "Máquinas HIFU e EMS para Estética | Lowcost Europa",
+        "title": "Máquinas HIFU e EMS: Preços em Portugal | Lowcost Europa",
         "description": (
-            "Compare preços observados de máquinas HIFU e EMS para estética "
-            "profissional em Portugal. Confirme cartuchos, aplicadores e assistência."
+            "Compare preços observados de máquinas HIFU e EMS em Portugal. "
+            "Verifique tecnologia, cartuchos, aplicadores, assistência e custo final."
         ),
-        "heading": "HIFU e EMS: como comparar tecnologias diferentes",
+        "heading": "Máquinas HIFU e EMS: diferenças, preços e custos a confirmar",
         "intro": (
             "HIFU (ultrassons focalizados) e EMS (estimulação muscular elétrica) "
             "são tecnologias diferentes. Uma oferta pode incluir só uma função "
