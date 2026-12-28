@@ -37,7 +37,8 @@ class Command(BaseCommand):
             f" awaiting_confirmation={report.awaiting_confirmation}"
             f" removed_from_storefront={report.removed_from_storefront}"
             f" available={report.available} unknown={report.unknown}"
-            f" errors={len(report.errors)}"
+            f" exact_detail_without_stock={report.matched_without_stock}"
+            f" individual_probes={report.individual_probes} errors={len(report.errors)}"
         )
         for reason in report.errors:
             self.stderr.write("CAVITATION_CHECK_UNKNOWN " + reason)

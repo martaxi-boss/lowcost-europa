@@ -14,6 +14,8 @@ from apps.integrations.aliexpress.config import AliExpressConfig
 from apps.integrations.aliexpress.exceptions import (
     AliExpressAuthenticationError,
     AliExpressConfigurationError,
+    AliExpressListingStateError,
+    AliExpressRateLimitError,
     AliExpressResponseError,
     AliExpressTransportError,
 )
@@ -102,6 +104,40 @@ class ClientTests(SimpleTestCase):
         self.assertIn("ship_to_country=PT", calls[0][2])
         self.assertIn("target_currency=EUR", calls[0][2])
 
+    def test_nested_failed_detail_is_not_silently_an_empty_or_available_result(self):
+        client = AliExpressClient(self.config, **self.runtime_paths)
+        cases = [
+            (410, "item removed", {}, AliExpressListingStateError),
+            ("404", "product does not exist.", {}, AliExpressListingStateError),
+            (403, "item removed", {}, AliExpressResponseError),
+            (503, "item not found", {}, AliExpressResponseError),
+            (429, "item not found", {}, AliExpressRateLimitError),
+            (404, "promotion not found", {}, AliExpressResponseError),
+            (404, "cannot confirm item removed", {}, AliExpressResponseError),
+            (
+                404,
+                "item removed",
+                {"products": {"product": [{"product_id": "42"}]}},
+                AliExpressResponseError,
+            ),
+        ]
+        for code, msg, result, expected in cases:
+            payload = {
+                "aliexpress_affiliate_productdetail_get_response": {
+                    "resp_result": {
+                        "resp_code": code,
+                        "resp_msg": msg,
+                        "result": result,
+                    }
+                }
+            }
+            with (
+                self.subTest(code=code, msg=msg),
+                patch.object(client, "_call", return_value=payload),
+            ):
+                with self.assertRaises(expected) as ctx:
+                    client.get_product_detail("42", "PT", "EUR")
+                self.assertIs(type(ctx.exception), expected)
 
     def test_product_detail_uses_official_country_parameter_for_portugal(self):
         client = AliExpressClient(self.config, opener=lambda *_a, **_k: None, **self.runtime_paths)

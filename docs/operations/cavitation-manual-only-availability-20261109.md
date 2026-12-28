@@ -459,7 +459,7 @@ executado como se fosse uma higienização exclusiva de Cavitação.
 Os units versionados
 [`service`](../../deploy/systemd/lowcost-europa-cavitation-availability.service)
 e [`timer`](../../deploy/systemd/lowcost-europa-cavitation-availability.timer)
-definem lote de **10** ofertas, execução de calendário **a cada 10 minutos**,
+definem lote de **10** ofertas, execução de calendário **a cada 20 minutos**,
 atraso aleatório até 30 segundos, arranque após 5 minutos e `Persistent=true`.
 O lote seleciona ofertas manuais ativas, não ocultas e com placement numa
 dessas categorias, por ordem da verificação PT mais antiga. Isto descreve
@@ -498,3 +498,22 @@ o timer. Se existir divergência funcional comprovada, aplicar só a correção
 necessária pelo processo existente, preservando env, segredos, backup,
 histórico e projetos vizinhos. Confirmar os URLs públicos PT/ES e os
 encaminhamentos esperados com as contagens efetivas da intervenção.
+
+### Cobertura e provas por anúncio (28/12/2026)
+
+O diagnóstico de leitura na infraestrutura cruza o conjunto público e as últimas
+observações PT, sem consultar o fornecedor nem revelar links ou dados individuais.
+Um lote terminado com sucesso, um cartão visível, uma página HTTP 200, um preço
+ou um encaminhamento 302 não certificam que o comprador possa comprar a máquina.
+A [API oficial de afiliados](https://developer.alibaba.com/docs/api.htm?apiId=48595)
+não documenta inventário por SKU no detalhe. Não confundir uma ausência na rede
+de afiliados, um CAPTCHA ou uma indisponibilidade regional com eliminação global.
+
+Na revisão proposta, quando um lote omite vários IDs, a única chamada individual é
+repartida pelos anúncios ainda sem verificação individual ou menos recentemente
+verificados. Uma indisponibilidade explícita a confirmar tem prioridade dentro da
+janela existente. O carimbo individual é apenas uma tentativa, não prova de stock.
+Um erro explícito e inequívoco de produto retirado no detalhe individual pode
+ocultar; erros de acesso, quota, transporte ou resposta ambígua nunca o fazem.
+O recibo discrimina detalhes sem estado de stock, sem aumentar o lote ou a cadência.
+A alteração só passa a estar ativa na VPS após publicação verificada.

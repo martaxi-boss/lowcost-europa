@@ -9,7 +9,7 @@ from dataclasses import dataclass, field, replace
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import F, Max, Q
+from django.db.models import F, Max, OuterRef, Q, Subquery
 from django.utils import timezone
 
 from apps.catalog.models import Offer, OfferObservation
@@ -17,7 +17,6 @@ from apps.catalog.services.manual_storefront import MANUAL_ONLY_FAMILY_SLUGS
 from apps.catalog.services.offer_maintenance import (
     is_factually_available,
     is_factually_unavailable,
-    is_factually_unavailable_error,
     maintenance_run_lock,
 )
 from apps.integrations.aliexpress.client import AliExpressClient
@@ -25,6 +24,7 @@ from apps.integrations.aliexpress.config import AliExpressConfig
 from apps.integrations.aliexpress.exceptions import (
     AliExpressAPIError,
     AliExpressError,
+    AliExpressListingStateError,
     AliExpressRateLimitError,
     AliExpressRuntimeStateError,
 )
@@ -46,6 +46,8 @@ class AvailabilityReport:
     removed_from_storefront: int = 0
     available: int = 0
     unknown: int = 0
+    matched_without_stock: int = 0
+    individual_probes: int = 0
     errors: list[str] = field(default_factory=list)
 
 
@@ -54,6 +56,9 @@ def select_manual_cavitation_batch(batch_size=MAX_BATCH_SIZE):
         raise ValueError("batch_size must be 1..10")
     # The historical ALIEXPRESS offers are intentionally NOT selected.
     # Only published Owner links in a manual-only category are eligible.
+    latest_pt = OfferObservation.objects.filter(
+        offer_id=OuterRef("pk"), destination_country="PT"
+    ).order_by("-observed_at", "-pk")
     queryset = (
         Offer.objects.filter(
             source=Offer.Source.ALIEXPRESS_OWNER,
@@ -63,6 +68,7 @@ def select_manual_cavitation_batch(batch_size=MAX_BATCH_SIZE):
         )
         .distinct()
         .annotate(
+            last_pt_state=Subquery(latest_pt.values("availability")[:1]),
             last_pt_check=Max(
                 "observations__observed_at",
                 filter=Q(observations__destination_country="PT"),
@@ -73,18 +79,21 @@ def select_manual_cavitation_batch(batch_size=MAX_BATCH_SIZE):
     return list(queryset[:batch_size])
 
 
-def _definitively_removed_api_error(exc):
-    """Only explicit permanent removal/absence is safe for first-check hide."""
-    message = " ".join(str(exc).casefold().split())
-    permanent = (
-        "product does not exist",
-        "item does not exist",
-        "product not found",
-        "item not found",
-        "product removed",
-        "item removed",
-    )
-    return any(text in message for text in permanent)
+def _listing_error_signal(exc):
+    """Only a complete listing-specific message is evidence, never a substring."""
+    message = " ".join(str(exc).casefold().split()).rstrip(".")
+    code = getattr(exc, "code", "").casefold()
+    if code in {"401", "403", "429", "500", "502", "503", "504"}:
+        return None
+    message = message.removeprefix(f"aliexpress api error {code}: ").removeprefix("aliexpress ")
+    for kind in ("product", "item"):
+        if message in {f"{kind} {suffix}" for suffix in
+                       ("does not exist", "not found", "removed", "deleted")}:
+            return "definitive"
+        if message in {f"{kind} {suffix}" for suffix in
+                       ("unavailable", "sold out", "out of stock")}:
+            return "temporary"
+    return None
 
 
 def _definitively_removed_detail(detail):
@@ -93,7 +102,21 @@ def _definitively_removed_detail(detail):
     return status in {"removed", "deleted"}
 
 
-def _record_check(offer_id, status, now, *, definitive=False):
+def _probe_first(candidates, now):
+    """One follow-up for a recent attributable negative; otherwise least recently probed."""
+    def priority(offer):
+        due = (
+            offer.last_pt_state == OfferObservation.Availability.UNAVAILABLE
+            and offer.last_pt_check is not None
+            and MIN_CONFIRMATION_GAP <= now - offer.last_pt_check <= MAX_CONFIRMATION_AGE
+        )
+        prior = offer.availability_probed_at
+        return (not due, prior is not None, prior or now, offer.pk)
+
+    return min(candidates, key=priority).external_product_id if candidates else None
+
+
+def _record_check(offer_id, status, now, *, definitive=False, individually_probed=False):
     """Lock each offer and commit only the availability observation or hide flag."""
     with transaction.atomic():
         offer = Offer.objects.select_for_update().get(pk=offer_id)
@@ -121,6 +144,10 @@ def _record_check(offer_id, status, now, *, definitive=False):
             destination_country="PT",
             availability=status,
         )
+        if individually_probed:
+            # This is an attempt timestamp, never a claim of listing/stock availability.
+            offer.availability_probed_at = now
+            offer.save(update_fields=["availability_probed_at"])
         if status != OfferObservation.Availability.UNAVAILABLE:
             return status
 
@@ -169,22 +196,26 @@ def monitor_cavitation_availability(*, batch_size=MAX_BATCH_SIZE, client=None, n
                 # A missing entry is not evidence that the seller removed it.
                 # Probe at most one missing ID per execution; all other misses
                 # are UNKNOWN, never inferred as definitive removal.
-                probe_id = next((value for value in ids if value not in details), None)
+                probe_id = _probe_first(
+                    [o for o in offers if o.external_product_id not in details], now
+                )
             except (AliExpressRateLimitError, AliExpressRuntimeStateError):
                 raise
-            except AliExpressAPIError as exc:
+            except (AliExpressAPIError, AliExpressListingStateError) as exc:
                 report.errors.append("BATCH:API")
                 # A batch-level not-found error cannot identify a product.
                 # Only a single-ID request may turn this into removal evidence.
-                if is_factually_unavailable_error(exc):
-                    probe_id = ids[0]
+                if _listing_error_signal(exc):
+                    probe_id = _probe_first(offers, now)
             except AliExpressError as exc:
                 report.errors.append("BATCH:" + exc.__class__.__name__)
         for offer in offers:
             status = OfferObservation.Availability.UNKNOWN
             definitive = False
+            individual = not batch_mode or offer.external_product_id == probe_id
             try:
-                if not batch_mode or offer.external_product_id == probe_id:
+                if individual:
+                    report.individual_probes += 1
                     detail = client.get_product_detail(
                         offer.external_product_id, "PT", "EUR"
                     )
@@ -194,10 +225,11 @@ def monitor_cavitation_availability(*, batch_size=MAX_BATCH_SIZE, client=None, n
                 # Do not interpret rate limits, credentials or failed runtime as
                 # seller unavailability; signal failure to the systemd job.
                 raise
-            except AliExpressAPIError as exc:
-                if is_factually_unavailable_error(exc):
+            except (AliExpressAPIError, AliExpressListingStateError) as exc:
+                signal = _listing_error_signal(exc)
+                if signal:
                     status = OfferObservation.Availability.UNAVAILABLE
-                    definitive = _definitively_removed_api_error(exc)
+                    definitive = signal == "definitive"
                 else:
                     report.errors.append(offer.external_product_id + ":API")
             except AliExpressError as exc:
@@ -211,10 +243,14 @@ def monitor_cavitation_availability(*, batch_size=MAX_BATCH_SIZE, client=None, n
                         definitive = _definitively_removed_detail(detail)
                     elif is_factually_available(detail):
                         status = OfferObservation.Availability.AVAILABLE
+                    else:
+                        report.matched_without_stock += 1
                 else:
                     report.errors.append(offer.external_product_id + ":ProductIdMismatch")
 
-            result = _record_check(offer.pk, status, now, definitive=definitive)
+            result = _record_check(
+                offer.pk, status, now, definitive=definitive, individually_probed=individual
+            )
             if result == "SKIPPED":
                 continue
             report.checked += 1

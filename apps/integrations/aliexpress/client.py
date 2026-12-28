@@ -16,6 +16,7 @@ from .config import AliExpressConfig
 from .exceptions import (
     AliExpressAPIError,
     AliExpressAuthenticationError,
+    AliExpressListingStateError,
     AliExpressRateLimitError,
     AliExpressResponseError,
     AliExpressRuntimeStateError,
@@ -450,7 +451,26 @@ class AliExpressClient:
         response = payload.get(key)
         if response is None:
             raise AliExpressResponseError(f"Missing response wrapper for {method}")
-        result = response.get("resp_result", {}).get("result")
+        envelope = response.get("resp_result", {})
+        if not isinstance(envelope, dict):
+            raise AliExpressResponseError("Invalid result envelope")
+        if method == AliExpressClient.DETAIL_METHOD and "resp_code" in envelope:
+            code = str(envelope["resp_code"])
+            if code != "200":
+                # A failure with arbitrary text, an access/quota error or contradictory
+                # product data can never be evidence against any ID in the request.
+                msg = " ".join(str(envelope.get("resp_msg", "")).casefold().split()).rstrip(".")
+                explicit_missing = {
+                    "product not found", "item not found", "product does not exist",
+                    "item does not exist", "product removed", "item removed",
+                }
+                if (code in {"404", "410"} and msg in explicit_missing
+                        and not envelope.get("result") and not response.get("result")):
+                    raise AliExpressListingStateError(msg)
+                if code == "429":
+                    raise AliExpressRateLimitError("AliExpress product detail temporarily limited")
+                raise AliExpressResponseError("Unconfirmed AliExpress product-detail response")
+        result = envelope.get("result")
         if result is None:
             result = response.get("result")
         if result is None:

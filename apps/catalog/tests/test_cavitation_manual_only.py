@@ -20,6 +20,7 @@ from apps.catalog.services.cavitation_availability import (
     select_manual_cavitation_batch,
 )
 from apps.catalog.services.offer_maintenance import select_maintenance_batch
+from apps.integrations.aliexpress.client import AliExpressClient
 from apps.integrations.aliexpress.exceptions import (
     AliExpressAPIError,
     AliExpressRateLimitError,
@@ -446,3 +447,82 @@ class CavitationManualOnlyTests(TestCase):
             offer.refresh_from_db()
             self.assertTrue(offer.is_active)
             self.assertFalse(offer.owner_hidden)
+
+    @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
+    def test_persistent_misses_rotate_one_probe_then_hide_only_proven_item(self, lock):
+        lock.return_value = nullcontext()
+        others = [self.make_offer(str(1005010000000000 + i), self.other) for i in range(2)]
+        ids = {x.external_product_id for x in [self.manual, *others]}
+        doomed = others[-1]
+        client = object.__new__(AliExpressClient)
+        client.config = Mock(tracking_id="fixture")
+        singly = []
+
+        def reply(method, params):
+            sent = params["product_ids"].split(",")
+            if len(sent) == 1:
+                singly.append(sent[0])
+            envelope = {"resp_code": 200, "result": {"products": {"product": []}}}
+            if sent == [doomed.external_product_id]:
+                envelope = {"resp_code": 410, "resp_msg": "Product removed."}
+            return {"aliexpress_affiliate_productdetail_get_response": {"resp_result": envelope}}
+
+        now = timezone.now()
+        with patch.object(client, "_call", side_effect=reply) as calls:
+            for i in range(3):
+                report = monitor_cavitation_availability(
+                    client=client, now=now + timedelta(minutes=30 * i)
+                )
+                self.assertEqual(report.individual_probes, 1)
+            self.assertEqual(calls.call_count, 6)
+        self.assertEqual(set(singly), ids)
+        self.assertEqual(len(singly), len(ids))
+        doomed.refresh_from_db()
+        self.assertFalse(doomed.is_active)
+        self.assertTrue(doomed.owner_hidden)
+        self.assertTrue(OfferFamilyPlacement.objects.filter(offer=doomed).exists())
+        self.assertEqual(
+            self.client.head(reverse("storefront:offer-go", args=[doomed.pk])).status_code, 404
+        )
+        body = self.client.get(reverse("storefront:product-family-detail", args=[self.other.slug]))
+        self.assertNotContains(body, f"/go/{doomed.pk}/")
+        self.assertContains(body, f"/go/{others[0].pk}/")
+        self.assertEqual(OfferClick.objects.count(), 0)
+
+    @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
+    def test_follow_up_individual_negative_before_rotating_again(self, lock):
+        lock.return_value = nullcontext()
+        other = self.make_offer("1005010000000060", self.other)
+        client = Mock()
+        client.get_product_details.return_value = []
+        client.get_product_detail.side_effect = AliExpressAPIError("item out of stock")
+        start = timezone.now()
+        one = monitor_cavitation_availability(client=client, now=start)
+        self.assertEqual(one.awaiting_confirmation, 1)
+        two = monitor_cavitation_availability(client=client, now=start + timedelta(minutes=40))
+        self.assertEqual(two.removed_from_storefront, 1)
+        self.assertEqual(
+            client.get_product_detail.call_args_list[0], client.get_product_detail.call_args_list[1]
+        )
+        self.assertEqual(
+            sum(
+                Offer.objects.filter(pk=o.pk, is_active=True).exists() for o in (other, self.manual)
+            ),
+            1,
+        )
+
+    @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
+    def test_error_containing_but_not_asserting_removal_never_hides(self, lock):
+        lock.return_value = nullcontext()
+        client = Mock()
+        start = timezone.now()
+        client.get_product_detail.side_effect = AliExpressAPIError(
+            "AliExpress API error 50: product not found in cache; retry later", code="50"
+        )
+        for offset in (0, 40):
+            report = monitor_cavitation_availability(
+                client=client, now=start + timedelta(minutes=offset)
+            )
+            self.assertEqual((report.unknown, report.removed_from_storefront), (1, 0))
+        self.manual.refresh_from_db()
+        self.assertTrue(self.manual.is_active)

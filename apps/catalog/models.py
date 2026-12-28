@@ -86,6 +86,7 @@ class Offer(models.Model):
     ship_from_country = models.CharField(max_length=2, null=True, blank=True)
     ship_from_verified_at = models.DateTimeField(null=True, blank=True)
     protocol_verified_at = models.DateTimeField(null=True, blank=True)
+    availability_probed_at = models.DateTimeField(null=True, blank=True, editable=False)
     is_active = models.BooleanField(default=True)
     owner_hidden = models.BooleanField(default=False)
     is_primary = models.BooleanField(default=False)
