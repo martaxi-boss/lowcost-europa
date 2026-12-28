@@ -35,10 +35,24 @@ class Command(BaseCommand):
             f" selected={report.selected} checked={report.checked}"
             f" explicit_unavailable={report.explicit_unavailable}"
             f" awaiting_confirmation={report.awaiting_confirmation}"
+            f" confirmed_pt_unavailable={report.confirmed_pt_unavailable}"
+            f" unresolved_pt_unavailable={report.unresolved_pt_unavailable}"
             f" removed_from_storefront={report.removed_from_storefront}"
             f" available={report.available} unknown={report.unknown}"
             f" exact_detail_without_stock={report.matched_without_stock}"
-            f" individual_probes={report.individual_probes} errors={len(report.errors)}"
+            f" individual_probes={report.individual_probes}"
+            f" review_required={report.review_required} review_pending={report.review_pending}"
+            f" review_stale={report.review_stale} errors={len(report.errors)}"
         )
+        if report.unresolved_pt_unavailable:
+            self.stderr.write(
+                "CAVITATION_PT_AVAILABILITY_REVALIDATION_REQUIRED"
+                f" pending={report.unresolved_pt_unavailable}"
+            )
+        if report.review_stale:
+            self.stderr.write(
+                f"CAVITATION_MANUAL_REVIEW_REQUIRED pending={report.review_pending}"
+                f" older_than_6h={report.review_stale}"
+            )
         for reason in report.errors:
             self.stderr.write("CAVITATION_CHECK_UNKNOWN " + reason)

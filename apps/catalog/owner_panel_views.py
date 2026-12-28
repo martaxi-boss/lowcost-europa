@@ -30,6 +30,7 @@ from apps.catalog.services.candidate_approval import (
     revalidate_candidate,
 )
 from apps.catalog.services.candidate_move import CandidateMoveError, move_candidate_to_family
+from apps.catalog.services.cavitation_availability import REVIEW_ALERT_AGE
 from apps.catalog.services.commercial_evidence import owner_commercial_evidence_rows
 from apps.catalog.services.manual_candidate_intake import (
     ManualCandidateIntakeError,
@@ -361,6 +362,28 @@ def dashboard(request):
         Q(last_availability=OfferObservation.Availability.UNKNOWN)
         | Q(last_availability__isnull=True)
     ).count()
+    manual_public = eligible_queryset.filter(
+        source=Offer.Source.ALIEXPRESS_OWNER,
+        family_placements__product_family__slug__in=MANUAL_ONLY_FAMILY_SLUGS,
+    ).distinct()
+    pt_availability = newest_observation.filter(destination_country="PT", observed_at__lte=now)
+    manual_pt_states = manual_public.annotate(
+        latest_pt=Subquery(pt_availability.values("availability")[:1])
+    )
+    manual_stock_unconfirmed = manual_pt_states.filter(
+        Q(latest_pt=OfferObservation.Availability.UNKNOWN) | Q(latest_pt__isnull=True)
+    ).count()
+    manual_negative_pending = manual_pt_states.filter(
+        latest_pt=OfferObservation.Availability.UNAVAILABLE
+    ).count()
+    manual_confirmed_pt_unavailable = manual_public.filter(
+        availability_pt_unavailable_since__isnull=False
+    ).count()
+    manual_pending = manual_public.filter(availability_review_since__isnull=False)
+    manual_review_pending = manual_pending.count()
+    manual_review_stale = manual_pending.filter(
+        availability_review_since__lte=now - REVIEW_ALERT_AGE
+    ).count()
     current_price_unconfirmed = eligible_with_evidence.filter(
         Q(last_price_at__isnull=True) | Q(last_price_at__lt=last_day_cutoff)
     ).count()
@@ -476,6 +499,11 @@ def dashboard(request):
                 "origin_without_individual_proof": origin_without_individual_proof,
                 "es_recent_price_coverage": es_recent_price_coverage,
                 "latest_availability_unconfirmed": latest_availability_unconfirmed,
+                "manual_stock_unconfirmed": manual_stock_unconfirmed,
+                "manual_negative_pending": manual_negative_pending,
+                "manual_confirmed_pt_unavailable": manual_confirmed_pt_unavailable,
+                "manual_review_pending": manual_review_pending,
+                "manual_review_stale": manual_review_stale,
                 "current_price_unconfirmed": current_price_unconfirmed,
                 "delivery_days_unproven": delivery_days_unproven,
                 "retired_pending_by_family": retired_pending_by_family,

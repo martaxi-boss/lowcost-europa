@@ -108,6 +108,8 @@ class ClientTests(SimpleTestCase):
         client = AliExpressClient(self.config, **self.runtime_paths)
         cases = [
             (410, "item removed", {}, AliExpressListingStateError),
+            (410, "item removed by seller", {}, AliExpressListingStateError),
+            (404, "item out of stock", {}, AliExpressListingStateError),
             ("404", "product does not exist.", {}, AliExpressListingStateError),
             (403, "item removed", {}, AliExpressResponseError),
             (503, "item not found", {}, AliExpressResponseError),
@@ -138,6 +140,16 @@ class ClientTests(SimpleTestCase):
                 with self.assertRaises(expected) as ctx:
                     client.get_product_detail("42", "PT", "EUR")
                 self.assertIs(type(ctx.exception), expected)
+
+    def test_contradictory_top_level_error_cannot_assert_listing_removal(self):
+        payload = {
+            "error_response": {"code": 410, "msg": "Product removed by seller"},
+            "aliexpress_affiliate_productdetail_get_response": {"resp_result": {
+                "resp_code": 200, "result": {"products": {"product": [{"product_id": "42"}]}}
+            }},
+        }
+        with self.assertRaises(AliExpressResponseError):
+            AliExpressClient._validate_response(payload)
 
     def test_product_detail_uses_official_country_parameter_for_portugal(self):
         client = AliExpressClient(self.config, opener=lambda *_a, **_k: None, **self.runtime_paths)

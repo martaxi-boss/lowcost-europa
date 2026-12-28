@@ -8,4 +8,16 @@ class Migration(migrations.Migration):
             model_name="offer", name="availability_probed_at",
             field=models.DateTimeField(null=True, blank=True, editable=False),
         ),
+        migrations.AddField(
+            model_name="offer", name="availability_review_since",
+            field=models.DateTimeField(null=True, blank=True, editable=False),
+        ),
+        migrations.AddField(
+            model_name="offer", name="availability_negative_at",
+            field=models.DateTimeField(null=True, blank=True, editable=False),
+        ),
+        migrations.AddField(
+            model_name="offer", name="availability_pt_unavailable_since",
+            field=models.DateTimeField(null=True, blank=True, editable=False),
+        ),
     ]

@@ -122,7 +122,7 @@ class MicrodermoManualOnlyTests(TestCase):
                 self.assertEqual(response.status_code, 403)
 
     @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
-    def test_new_manual_micro_offer_monitored_and_removed_only_after_two_confirmations(self, lock):
+    def test_new_manual_micro_offer_monitored_and_pt_unavailability_not_global_removal(self, lock):
         lock.return_value = nullcontext()
         batch = select_manual_cavitation_batch()
         self.assertEqual([offer.pk for offer in batch], [self.offer.pk])
@@ -141,13 +141,16 @@ class MicrodermoManualOnlyTests(TestCase):
         second = monitor_cavitation_availability(
             client=fake, now=start + timedelta(hours=4)
         )
-        self.assertEqual(second.removed_from_storefront, 1)
+        self.assertEqual(second.removed_from_storefront, 0)
+        self.assertEqual(second.confirmed_pt_unavailable, 1)
+        self.assertEqual(second.unresolved_pt_unavailable, 1)
         self.offer.refresh_from_db()
-        self.assertTrue(self.offer.owner_hidden)
-        self.assertFalse(self.offer.is_active)
+        self.assertFalse(self.offer.owner_hidden)
+        self.assertTrue(self.offer.is_active)
+        self.assertIsNotNone(self.offer.availability_pt_unavailable_since)
         self.assertEqual(self.offer.affiliate_url, original_link)
         self.assertEqual(
             self.client.head(reverse("storefront:offer-go", args=[self.offer.pk])).status_code,
-            404,
+            302,
         )
         self.assertEqual(fake.generate_affiliate_link.call_count, 0)

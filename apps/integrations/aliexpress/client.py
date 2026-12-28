@@ -428,6 +428,8 @@ class AliExpressClient:
     @staticmethod
     def _validate_response(payload: dict) -> dict:
         if "error_response" in payload:
+            if "aliexpress_affiliate_productdetail_get_response" in payload:
+                raise AliExpressResponseError("Contradictory product-detail response")
             err = payload["error_response"] or {}
             code = str(err.get("code", ""))
             sub_code = str(err.get("sub_code", ""))
@@ -460,9 +462,17 @@ class AliExpressClient:
                 # A failure with arbitrary text, an access/quota error or contradictory
                 # product data can never be evidence against any ID in the request.
                 msg = " ".join(str(envelope.get("resp_msg", "")).casefold().split()).rstrip(".")
+                # Controlled messages can trigger an attributable follow-up, but
+                # only explicit sale/stock evidence may hide a listing.
                 explicit_missing = {
-                    "product not found", "item not found", "product does not exist",
-                    "item does not exist", "product removed", "item removed",
+                    f"{kind} {suffix}"
+                    for kind in ("product", "item")
+                    for suffix in (
+                        "not found", "does not exist", "removed", "deleted",
+                        "unavailable", "out of stock", "sold out",
+                        "removed by seller", "deleted by seller",
+                        "removed from aliexpress", "deleted from aliexpress",
+                    )
                 }
                 if (code in {"404", "410"} and msg in explicit_missing
                         and not envelope.get("result") and not response.get("result")):

@@ -75,6 +75,19 @@
     <p class="analytics-note">A elegibilidade da montra usa a referência de preço para Portugal. O número espanhol é apenas cobertura de observações de preço para Espanha, não confirma o custo final, a disponibilidade da variante nem o prazo de entrega. Confirme essas condições no parceiro antes de anunciar promessas comerciais.</p>
   </section>
 
+  <section class="card" aria-label="Alertas de disponibilidade do fornecedor">
+    <h2 class="analytics-section-title">Disponibilidade no AliExpress</h2>
+    <p class="analytics-section-subtitle">Acompanhamento automático das ofertas da montra para Portugal. Uma resposta sem dados de stock ou um anúncio ausente do índice de afiliados não prova que o vendedor o tenha retirado.</p>
+    <div class="metrics-grid">
+      <div class="metric"><span class="metric-label">Stock sem confirmação</span><strong class="metric-value">{{ manual_stock_unconfirmed }}</strong><span class="metric-hint">Último estado PT desconhecido ou sem observação</span></div>
+      <div class="metric"><span class="metric-label">Sinal de indisponibilidade a confirmar</span><strong class="metric-value">{{ manual_negative_pending }}</strong><span class="metric-hint">Último estado PT negativo, sem retirada global</span></div>
+      <div class="metric"><span class="metric-label">A confirmar individualmente</span><strong class="metric-value">{{ manual_review_pending }}</strong><span class="metric-hint">Resposta inconclusiva sobre o anúncio</span></div>
+      <div class="metric"><span class="metric-label">Revisão pendente há 6 horas</span><strong class="metric-value">{{ manual_review_stale }}</strong><span class="metric-hint">Sem resolução factual do fornecedor</span></div>
+    </div>
+    {% if manual_confirmed_pt_unavailable %}<p class="analytics-note"><strong>Portugal: {{ manual_confirmed_pt_unavailable }} ofertas com indisponibilidade anteriormente confirmada e por revalidar.</strong> Continuam monitorizadas até indicação positiva em Portugal; não se presume indisponibilidade em Espanha, que partilha a montra.</p>{% endif %}
+    {% if manual_review_stale %}<p class="analytics-note"><strong>Revisão necessária.</strong> Não retirar produtos apenas por ausência de dados; o monitor mantém as tentativas controladas e oculta globalmente apenas com prova inequívoca de retirada pelo vendedor ou pela plataforma.</p>{% endif %}
+  </section>
+
   <section class="card" aria-label="Evolução diária dos cliques">
     <h2 class="analytics-section-title">Evolução — 14 dias</h2>
     <p class="analytics-section-subtitle">Contagem diária de cliques de saída, na hora de Portugal. As datas sem cliques aparecem a zero.</p>
