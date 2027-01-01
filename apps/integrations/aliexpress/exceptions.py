@@ -37,3 +37,7 @@ class AliExpressAPIError(AliExpressError):
 
 class AliExpressResponseError(AliExpressError):
     pass
+
+
+class AliExpressListingStateError(AliExpressResponseError):
+    """Controlled listing-specific message in a failed product detail response."""

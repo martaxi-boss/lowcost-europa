@@ -20,9 +20,11 @@ from apps.catalog.services.cavitation_availability import (
     select_manual_cavitation_batch,
 )
 from apps.catalog.services.offer_maintenance import select_maintenance_batch
+from apps.integrations.aliexpress.client import AliExpressClient
 from apps.integrations.aliexpress.exceptions import (
     AliExpressAPIError,
     AliExpressRateLimitError,
+    AliExpressResponseError,
     AliExpressTransportError,
 )
 from apps.integrations.aliexpress.types import AliExpressProduct
@@ -227,8 +229,9 @@ class CavitationManualOnlyTests(TestCase):
                     403,
                 )
 
+    @override_settings(LOCALE_SEO_ENABLED=True)
     @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
-    def test_monitor_two_confirmations_then_removes_without_touching_url(self, lock):
+    def test_pt_stockout_does_not_global_hide_and_only_pt_positive_resolves(self, lock):
         lock.return_value = nullcontext()
         client = Mock()
         client.get_product_detail.return_value = AliExpressProduct(
@@ -246,16 +249,46 @@ class CavitationManualOnlyTests(TestCase):
         result = monitor_cavitation_availability(
             client=client, now=start + timedelta(hours=4)
         )
-        self.assertEqual(result.removed_from_storefront, 1)
+        self.assertEqual(result.removed_from_storefront, 0)
+        self.assertEqual(result.confirmed_pt_unavailable, 1)
         self.manual.refresh_from_db()
-        self.assertTrue(self.manual.owner_hidden)
-        self.assertFalse(self.manual.is_active)
+        self.assertFalse(self.manual.owner_hidden)
+        self.assertTrue(self.manual.is_active)
+        flag = self.manual.availability_pt_unavailable_since
+        self.assertIsNotNone(flag)
         self.assertEqual(self.manual.affiliate_url, original)
+        # Shared redirect and both locale catalogues remain valid. A Portuguese
+        # destination price/inventory status may differ from Spain.
+        for route in ("product-pt", "product-es"):
+            response = self.client.get(reverse("storefront:" + route, args=[self.family.slug]))
+            self.assertContains(response, f"/go/{self.manual.pk}/")
         self.assertEqual(
             self.client.head(reverse("storefront:offer-go", args=[self.manual.pk])).status_code,
-            404,
+            302,
         )
-        self.assertEqual(monitor_cavitation_availability(client=client).selected, 0)
+        OfferObservation.objects.create(
+            offer=self.manual, destination_country="ES",
+            observed_at=start + timedelta(hours=4, minutes=1),
+            availability=OfferObservation.Availability.AVAILABLE,
+        )
+        client.get_product_detail.return_value = AliExpressProduct(
+            product_id=self.manual.external_product_id, title=self.manual.title,
+        )
+        unknown = monitor_cavitation_availability(client=client, now=start + timedelta(hours=5))
+        self.assertEqual((unknown.selected, unknown.unknown, unknown.unresolved_pt_unavailable),
+                         (1, 1, 1))
+        self.manual.refresh_from_db()
+        self.assertEqual(self.manual.availability_pt_unavailable_since, flag)
+        client.get_product_detail.return_value = AliExpressProduct(
+            product_id=self.manual.external_product_id,
+            title=self.manual.title, availability_raw="in stock",
+        )
+        positive = monitor_cavitation_availability(client=client, now=start + timedelta(hours=6))
+        self.assertEqual((positive.available, positive.unresolved_pt_unavailable), (1, 0))
+        self.manual.refresh_from_db()
+        self.assertIsNone(self.manual.availability_pt_unavailable_since)
+        self.assertTrue(self.manual.is_active)
+        self.assertFalse(self.manual.owner_hidden)
         self.assertEqual(client.generate_affiliate_link.call_count, 0)
 
     @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
@@ -285,11 +318,11 @@ class CavitationManualOnlyTests(TestCase):
         self.assertFalse(self.manual.owner_hidden)
 
     @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
-    def test_definitively_missing_product_is_hidden_on_first_check(self, lock):
+    def test_explicit_seller_removal_is_hidden_on_first_check(self, lock):
         lock.return_value = nullcontext()
         client = Mock()
         client.get_product_detail.side_effect = AliExpressAPIError(
-            "AliExpress product does not exist"
+            "AliExpress product removed by seller"
         )
         original_url = self.manual.affiliate_url
         first = monitor_cavitation_availability(client=client, now=timezone.now())
@@ -308,7 +341,7 @@ class CavitationManualOnlyTests(TestCase):
         client = Mock()
         client.get_product_detail.return_value = AliExpressProduct(
             product_id=self.manual.external_product_id,
-            availability_raw="deleted",
+            availability_raw="deleted by seller",
         )
         result = monitor_cavitation_availability(client=client, now=timezone.now())
         self.assertEqual(result.removed_from_storefront, 1)
@@ -336,13 +369,15 @@ class CavitationManualOnlyTests(TestCase):
         confirmed = monitor_cavitation_availability(
             client=client, now=start + timedelta(minutes=35)
         )
-        self.assertEqual(confirmed.removed_from_storefront, 1)
+        self.assertEqual(confirmed.removed_from_storefront, 0)
+        self.assertEqual(confirmed.confirmed_pt_unavailable, 1)
         self.manual.refresh_from_db()
-        self.assertTrue(self.manual.owner_hidden)
+        self.assertFalse(self.manual.owner_hidden)
+        self.assertIsNotNone(self.manual.availability_pt_unavailable_since)
         self.assertEqual(client.generate_affiliate_link.call_count, 0)
 
     @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
-    def test_ambiguous_unavailable_api_error_still_requires_confirmation(self, lock):
+    def test_affiliate_unavailable_or_missing_is_review_even_when_repeated(self, lock):
         lock.return_value = nullcontext()
         client = Mock()
         client.get_product_detail.side_effect = AliExpressAPIError(
@@ -350,13 +385,24 @@ class CavitationManualOnlyTests(TestCase):
         )
         start = timezone.now()
         first = monitor_cavitation_availability(client=client, now=start)
-        self.assertEqual(first.awaiting_confirmation, 1)
+        self.assertEqual(
+            (first.unknown, first.review_pending, first.removed_from_storefront), (1, 1, 0)
+        )
         self.manual.refresh_from_db()
         self.assertFalse(self.manual.owner_hidden)
-        second = monitor_cavitation_availability(
-            client=client, now=start + timedelta(minutes=30)
-        )
-        self.assertEqual(second.removed_from_storefront, 1)
+        self.assertEqual(self.manual.availability_review_since, start)
+        for msg in ("product not found", "product does not exist", "product removed",
+                    "item deleted", "item unavailable"):
+            client.get_product_detail.side_effect = AliExpressAPIError(msg)
+            second = monitor_cavitation_availability(
+                client=client, now=start + timedelta(hours=7)
+            )
+            self.assertEqual(
+                (second.unknown, second.review_stale, second.removed_from_storefront), (1, 1, 0)
+            )
+        self.manual.refresh_from_db()
+        self.assertTrue(self.manual.is_active)
+        self.assertEqual(self.manual.availability_review_since, start)
         self.assertEqual(client.generate_affiliate_link.call_count, 0)
 
     def test_manual_cavitation_and_hifu_are_monitored_but_legacy_is_not(self):
@@ -423,13 +469,18 @@ class CavitationManualOnlyTests(TestCase):
         client.get_product_details.side_effect = AliExpressAPIError("product not found")
         client.get_product_detail.side_effect = AliExpressAPIError("product not found")
         result = monitor_cavitation_availability(client=client)
-        self.assertEqual(result.removed_from_storefront, 1)
-        self.assertEqual(result.unknown, 2)
+        self.assertEqual(result.removed_from_storefront, 0)
+        self.assertEqual(result.unknown, 3)
+        self.assertEqual(result.review_pending, 1)
         client.get_product_detail.assert_called_once()
         checked_id = client.get_product_detail.call_args.args[0]
         for offer in (self.manual, second, third):
             offer.refresh_from_db()
-            self.assertEqual(offer.owner_hidden, offer.external_product_id == checked_id)
+            self.assertFalse(offer.owner_hidden)
+            self.assertTrue(offer.is_active)
+            self.assertEqual(
+                offer.availability_review_since is not None, offer.external_product_id == checked_id
+            )
 
     @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
     def test_batch_rate_limit_is_visible_and_never_mutates_catalog(self, lock):
@@ -446,3 +497,190 @@ class CavitationManualOnlyTests(TestCase):
             offer.refresh_from_db()
             self.assertTrue(offer.is_active)
             self.assertFalse(offer.owner_hidden)
+
+    @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
+    def test_persistent_misses_rotate_one_probe_then_hide_only_proven_item(self, lock):
+        lock.return_value = nullcontext()
+        others = [self.make_offer(str(1005010000000000 + i), self.other) for i in range(2)]
+        ids = {x.external_product_id for x in [self.manual, *others]}
+        doomed = others[-1]
+        client = object.__new__(AliExpressClient)
+        client.config = Mock(tracking_id="fixture")
+        singly = []
+
+        def reply(method, params):
+            sent = params["product_ids"].split(",")
+            if len(sent) == 1:
+                singly.append(sent[0])
+            envelope = {"resp_code": 200, "result": {"products": {"product": []}}}
+            if sent == [doomed.external_product_id]:
+                envelope = {"resp_code": 410, "resp_msg": "Product removed by seller."}
+            return {"aliexpress_affiliate_productdetail_get_response": {"resp_result": envelope}}
+
+        now = timezone.now()
+        with patch.object(client, "_call", side_effect=reply) as calls:
+            for i in range(3):
+                report = monitor_cavitation_availability(
+                    client=client, now=now + timedelta(minutes=30 * i)
+                )
+                self.assertEqual(report.individual_probes, 1)
+            self.assertEqual(calls.call_count, 6)
+        self.assertEqual(set(singly), ids)
+        self.assertEqual(len(singly), len(ids))
+        doomed.refresh_from_db()
+        self.assertFalse(doomed.is_active)
+        self.assertTrue(doomed.owner_hidden)
+        self.assertTrue(OfferFamilyPlacement.objects.filter(offer=doomed).exists())
+        self.assertEqual(
+            self.client.head(reverse("storefront:offer-go", args=[doomed.pk])).status_code, 404
+        )
+        body = self.client.get(reverse("storefront:product-family-detail", args=[self.other.slug]))
+        self.assertNotContains(body, f"/go/{doomed.pk}/")
+        self.assertContains(body, f"/go/{others[0].pk}/")
+        self.assertEqual(OfferClick.objects.count(), 0)
+
+    @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
+    def test_follow_up_individual_negative_before_rotating_again(self, lock):
+        lock.return_value = nullcontext()
+        other = self.make_offer("1005010000000060", self.other)
+        client = Mock()
+        client.get_product_details.return_value = []
+        client.get_product_detail.side_effect = AliExpressAPIError("item out of stock")
+        start = timezone.now()
+        one = monitor_cavitation_availability(client=client, now=start)
+        self.assertEqual(one.awaiting_confirmation, 1)
+        two = monitor_cavitation_availability(client=client, now=start + timedelta(minutes=40))
+        self.assertEqual(two.removed_from_storefront, 0)
+        self.assertEqual(two.confirmed_pt_unavailable, 1)
+        self.assertEqual(
+            client.get_product_detail.call_args_list[0], client.get_product_detail.call_args_list[1]
+        )
+        self.assertEqual(
+            sum(
+                Offer.objects.filter(pk=o.pk, is_active=True).exists() for o in (other, self.manual)
+            ),
+            2,
+        )
+
+    @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
+    def test_legacy_unavailable_observation_cannot_confirm_new_negative(self, lock):
+        lock.return_value = nullcontext()
+        start = timezone.now()
+        OfferObservation.objects.create(
+            offer=self.manual, destination_country="PT", observed_at=start-timedelta(minutes=40),
+            availability=OfferObservation.Availability.UNAVAILABLE,
+        )
+        client = Mock()
+        client.get_product_detail.return_value = AliExpressProduct(
+            product_id=self.manual.external_product_id, availability_raw="sold out",
+        )
+        first = monitor_cavitation_availability(client=client, now=start)
+        self.assertEqual(first.awaiting_confirmation, 1)
+        self.manual.refresh_from_db()
+        self.assertTrue(self.manual.is_active)
+        self.assertEqual(self.manual.availability_negative_at, start)
+        next_report = monitor_cavitation_availability(
+            client=client, now=start + timedelta(minutes=30)
+        )
+        self.assertEqual(next_report.removed_from_storefront, 0)
+        self.assertEqual(next_report.confirmed_pt_unavailable, 1)
+
+    @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
+    def test_review_persists_through_transient_errors_and_clears_on_exact_detail(self, lock):
+        lock.return_value = nullcontext()
+        client = Mock()
+        start = timezone.now()
+        client.get_product_detail.side_effect = AliExpressResponseError("empty")
+        first = monitor_cavitation_availability(client=client, now=start)
+        self.assertEqual(
+            (first.review_required, first.review_pending, first.review_stale), (1, 1, 0)
+        )
+        client.get_product_detail.side_effect = AliExpressTransportError("temporary")
+        later = monitor_cavitation_availability(client=client, now=start+timedelta(hours=7))
+        self.assertEqual(
+            (later.review_required, later.review_pending, later.review_stale), (0, 1, 1)
+        )
+        self.manual.refresh_from_db()
+        self.assertEqual(self.manual.availability_review_since, start)
+        client.get_product_detail.side_effect = None
+        client.get_product_detail.return_value = AliExpressProduct(
+            product_id=self.manual.external_product_id,
+            title=self.manual.title,
+        )
+        fresh = monitor_cavitation_availability(client=client, now=start+timedelta(hours=8))
+        self.assertEqual(
+            (fresh.review_pending, fresh.review_stale, fresh.matched_without_stock, fresh.unknown),
+            (0, 0, 1, 1),
+        )
+        self.assertEqual(fresh.removed_from_storefront, 0)
+        self.manual.refresh_from_db()
+        self.assertTrue(self.manual.is_active)
+        self.assertIsNone(self.manual.availability_review_since)
+
+    @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
+    def test_nested_not_found_and_ambiguous_detail_states_are_review(self, lock):
+        lock.return_value = nullcontext()
+        client = object.__new__(AliExpressClient)
+        client.config = Mock(tracking_id="fixture")
+        now=timezone.now()
+        denied={"aliexpress_affiliate_productdetail_get_response": {"resp_result": {
+            "resp_code": 404, "resp_msg": "Product not found"
+        }}}
+        with patch.object(client, "_call", return_value=denied):
+            for i in range(2):
+                result=monitor_cavitation_availability(
+                    client=client, now=now + timedelta(minutes=30*i)
+                )
+                self.assertEqual(
+                    (result.unknown, result.review_pending, result.removed_from_storefront),
+                    (1, 1, 0),
+                )
+        manual_client=Mock()
+        for label in ("invalid", "removed", "deleted"):
+            manual_client.get_product_detail.return_value = AliExpressProduct(
+                product_id=self.manual.external_product_id, availability_raw=label,
+            )
+            result = monitor_cavitation_availability(
+                client=manual_client, now=now + timedelta(hours=2)
+            )
+            self.assertEqual(
+                (result.unknown, result.review_pending, result.removed_from_storefront), (1, 1, 0)
+            )
+        self.manual.refresh_from_db()
+        self.assertTrue(self.manual.is_active)
+        self.assertFalse(self.manual.owner_hidden)
+
+    def test_pending_availability_warning_is_staff_only_and_preserves_offer(self):
+        now=timezone.now()
+        self.manual.availability_review_since=now-timedelta(hours=7)
+        self.manual.save(update_fields=["availability_review_since"])
+        self.client.force_login(self.staff)
+        dashboard=self.client.get(reverse("owner-panel:dashboard"))
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertEqual(dashboard.context["manual_review_pending"], 1)
+        self.assertEqual(dashboard.context["manual_review_stale"], 1)
+        self.assertEqual(dashboard.context["manual_stock_unconfirmed"], 1)
+        self.assertContains(dashboard, "Revisão necessária.")
+        self.assertEqual(dashboard["Cache-Control"], "private, no-store")
+        visitor=Client().get(reverse("storefront:product-family-detail",args=[self.family.slug]))
+        self.assertNotContains(visitor, "Revisão necessária.")
+        self.assertContains(visitor, f"/go/{self.manual.pk}/")
+        self.assertEqual(Client().get(reverse("owner-panel:dashboard")).status_code,302)
+        self.manual.refresh_from_db()
+        self.assertTrue(self.manual.is_active)
+
+    @patch("apps.catalog.services.cavitation_availability.maintenance_run_lock")
+    def test_error_containing_but_not_asserting_removal_never_hides(self, lock):
+        lock.return_value = nullcontext()
+        client = Mock()
+        start = timezone.now()
+        client.get_product_detail.side_effect = AliExpressAPIError(
+            "AliExpress API error 50: product not found in cache; retry later", code="50"
+        )
+        for offset in (0, 40):
+            report = monitor_cavitation_availability(
+                client=client, now=start + timedelta(minutes=offset)
+            )
+            self.assertEqual((report.unknown, report.removed_from_storefront), (1, 0))
+        self.manual.refresh_from_db()
+        self.assertTrue(self.manual.is_active)

@@ -459,7 +459,7 @@ executado como se fosse uma higienização exclusiva de Cavitação.
 Os units versionados
 [`service`](../../deploy/systemd/lowcost-europa-cavitation-availability.service)
 e [`timer`](../../deploy/systemd/lowcost-europa-cavitation-availability.timer)
-definem lote de **10** ofertas, execução de calendário **a cada 10 minutos**,
+definem lote de **10** ofertas, execução de calendário **a cada 20 minutos**,
 atraso aleatório até 30 segundos, arranque após 5 minutos e `Persistent=true`.
 O lote seleciona ofertas manuais ativas, não ocultas e com placement numa
 dessas categorias, por ordem da verificação PT mais antiga. Isto descreve
@@ -470,15 +470,24 @@ gera links, publica produtos ou reativa ofertas ocultas. O código atual de
 [`cavitation_availability.py`](../../apps/catalog/services/cavitation_availability.py)
 aplica duas situações:
 
-- **Remoção definitiva:** estados explícitos `removed`/`deleted`, ou erros
-  reconhecidos de produto inexistente, não encontrado ou removido, permitem
-  ocultação no primeiro sinal inequívoco.
-- **Indisponibilidade temporária:** exige duas observações consecutivas
-  `UNAVAILABLE`, separadas por **pelo menos 20 minutos e no máximo 6 horas**.
-  Um único sinal temporário fica a aguardar confirmação.
+- **Remoção global definitiva:** mensagem inequívoca de retirada do mercado
+  pelo vendedor/plataforma num detalhe de ID correspondente ou numa consulta
+  individual permite ocultação no primeiro sinal inequívoco. O estado genérico
+  `removed`/`deleted` sem indicar retirada do vendedor é inconclusivo. O índice
+  de afiliados não prova retirada do anúncio: mensagens genéricas `not found`,
+  `does not exist`, `removed`, `deleted` ou `unavailable` de uma consulta
+  falhada ficam pendentes de revisão, nunca provocam ocultação por si sós.
+- **Indisponibilidade temporária em Portugal:** exige duas observações
+  consecutivas `UNAVAILABLE`, separadas por **pelo menos 20 minutos e no máximo
+  6 horas**, obtidas pelo monitor corrigido. Regista-se o estado português sem
+  retirar globalmente a oferta partilhada com Espanha. O produto mantém-se na
+  rotação automática, e só um estado positivo explícito PT resolve a pendência.
+  Dados desconhecidos ou uma observação positiva ES não confirmam restock PT.
+  Ocultar apenas por destino exigiria uma seleção explícita de mercado em toda
+  a montra, pesquisas e encaminhamento; idioma por si só não prova o destino.
 
-A ocultação marca `owner_hidden=True` e `is_active=False`, sem apagar dados
-ou placements. `UNKNOWN`, falhas de rede/autenticação, API 429, falta de
+A ocultação global por retirada inequívoca marca `owner_hidden=True` e
+`is_active=False`, sem apagar dados ou placements. `UNKNOWN`, falhas de rede/autenticação, API 429, falta de
 informação de stock ou discordância de ID não demonstram indisponibilidade
 e não provocam remoção por si sós.
 
@@ -498,3 +507,29 @@ o timer. Se existir divergência funcional comprovada, aplicar só a correção
 necessária pelo processo existente, preservando env, segredos, backup,
 histórico e projetos vizinhos. Confirmar os URLs públicos PT/ES e os
 encaminhamentos esperados com as contagens efetivas da intervenção.
+
+### Cobertura e provas por anúncio (28/12/2026)
+
+O diagnóstico de leitura na infraestrutura cruza o conjunto público e as últimas
+observações PT, sem consultar o fornecedor nem revelar links ou dados individuais.
+Um lote terminado com sucesso, um cartão visível, uma página HTTP 200, um preço
+ou um encaminhamento 302 não certificam que o comprador possa comprar a máquina.
+A [API oficial de afiliados](https://developer.alibaba.com/docs/api.htm?apiId=48595)
+não documenta inventário por SKU no detalhe. Não confundir uma ausência na rede
+de afiliados, um CAPTCHA ou uma indisponibilidade regional com eliminação global.
+
+Na revisão proposta, quando um lote omite vários IDs, a única chamada individual é
+repartida pelos anúncios ainda sem verificação individual ou menos recentemente
+verificados. Uma indisponibilidade explícita a confirmar tem prioridade dentro da
+janela existente. O carimbo individual é apenas uma tentativa, não prova de stock.
+Um erro explícito e inequívoco de retirada pelo vendedor/plataforma no detalhe
+individual pode ocultar; mensagens genéricas de índice de afiliados, erros de
+acesso, quota, transporte ou resposta ambígua nunca o fazem.
+O carimbo de revisão regista a primeira resposta inconclusiva e preserva-a
+durante falhas transitórias. Uma resposta exata do detalhe resolve a omissão,
+não certifica stock por SKU. O painel privado do proprietário e o recibo automático distinguem stock
+desconhecido, resposta pendente, pendências com seis horas ou mais e
+indisponibilidade confirmada anteriormente só em Portugal, ainda por revalidar.
+Não enviam dados individuais adicionais ao fornecedor.
+O recibo discrimina detalhes sem estado de stock, sem aumentar o lote ou a cadência.
+A alteração só passa a estar ativa na VPS após publicação verificada.

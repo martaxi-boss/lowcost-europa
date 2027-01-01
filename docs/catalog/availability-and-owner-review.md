@@ -23,3 +23,16 @@ Atualização técnica 2026-10-28, REA 6.8.0. Mantém a Constituição Operacion
 Não altera o limite de 20 ofertas públicas por família, o limite de 20 candidatos pendentes para descoberta, o protocolo de aprovação/revalidação, o momento de gerar primeiro link afiliado, as políticas de API, a indexação pública ou o lançamento comercial. Domínio DuckDNS apenas para testes.
 
 Mudanças a classificações de disponibilidade ou à prioridade da verificação exigem regressão automatizada, auditoria factual do REA e aprovação de rollout exato; nunca se pode interpretar um mero sucesso de CI como confirmação de stock de um vendedor.
+
+No monitor dedicado às cinco categorias com links escolhidos pelo proprietário,
+a ausência no índice de afiliados e mensagens genéricas de detalhe falhado não
+demonstram que o vendedor retirou o produto. A revisão não elimina produtos por
+omissões repetidas; protege o histórico e sinaliza no painel privado as respostas
+inconclusivas, incluindo as pendências com seis horas ou mais. A retirada
+global automática exige retirada do anúncio explicitamente atribuída ao
+vendedor/plataforma. Uma confirmação repetida de stock esgotado no detalhe
+filtrado por Portugal só informa o estado de Portugal, não se presume
+indisponibilidade em Espanha. A observação PT continua e a pendência é
+resolvida apenas com informação positiva PT explícita.
+A API de afiliados pode não fornecer inventário. A API oficial de stock por SKU
+é distinta e necessita de autorização adequada; não se presume essa autorização.

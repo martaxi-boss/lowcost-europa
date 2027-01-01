@@ -16,6 +16,7 @@ from .config import AliExpressConfig
 from .exceptions import (
     AliExpressAPIError,
     AliExpressAuthenticationError,
+    AliExpressListingStateError,
     AliExpressRateLimitError,
     AliExpressResponseError,
     AliExpressRuntimeStateError,
@@ -427,6 +428,8 @@ class AliExpressClient:
     @staticmethod
     def _validate_response(payload: dict) -> dict:
         if "error_response" in payload:
+            if "aliexpress_affiliate_productdetail_get_response" in payload:
+                raise AliExpressResponseError("Contradictory product-detail response")
             err = payload["error_response"] or {}
             code = str(err.get("code", ""))
             sub_code = str(err.get("sub_code", ""))
@@ -450,7 +453,34 @@ class AliExpressClient:
         response = payload.get(key)
         if response is None:
             raise AliExpressResponseError(f"Missing response wrapper for {method}")
-        result = response.get("resp_result", {}).get("result")
+        envelope = response.get("resp_result", {})
+        if not isinstance(envelope, dict):
+            raise AliExpressResponseError("Invalid result envelope")
+        if method == AliExpressClient.DETAIL_METHOD and "resp_code" in envelope:
+            code = str(envelope["resp_code"])
+            if code != "200":
+                # A failure with arbitrary text, an access/quota error or contradictory
+                # product data can never be evidence against any ID in the request.
+                msg = " ".join(str(envelope.get("resp_msg", "")).casefold().split()).rstrip(".")
+                # Controlled messages can trigger an attributable follow-up, but
+                # only explicit sale/stock evidence may hide a listing.
+                explicit_missing = {
+                    f"{kind} {suffix}"
+                    for kind in ("product", "item")
+                    for suffix in (
+                        "not found", "does not exist", "removed", "deleted",
+                        "unavailable", "out of stock", "sold out",
+                        "removed by seller", "deleted by seller",
+                        "removed from aliexpress", "deleted from aliexpress",
+                    )
+                }
+                if (code in {"404", "410"} and msg in explicit_missing
+                        and not envelope.get("result") and not response.get("result")):
+                    raise AliExpressListingStateError(msg)
+                if code == "429":
+                    raise AliExpressRateLimitError("AliExpress product detail temporarily limited")
+                raise AliExpressResponseError("Unconfirmed AliExpress product-detail response")
+        result = envelope.get("result")
         if result is None:
             result = response.get("result")
         if result is None:
